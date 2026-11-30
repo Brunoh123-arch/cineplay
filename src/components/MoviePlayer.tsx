@@ -41,6 +41,9 @@ const fonteInicial = (lista: readonly { url: string; versao?: string }[], filme?
   }
   const pref = fontePreferida(serieDe(filme), lista);
   if (pref > 0) return pref;
+  // Prioriza fontes marcadas em 4K, 2K, 1080p ou FHD/UHD
+  const idxAltaDef = lista.findIndex((f) => /4k|2160|2k|1440|1080|fhd|uhd/i.test(f.url));
+  if (idxAltaDef >= 0) return idxAltaDef;
   // Padrão obrigatório: prioriza fonte Dublado (Português)
   const idxDub = lista.findIndex((f) => f.versao === 'dub' || !f.versao);
   return idxDub >= 0 ? idxDub : 0;
@@ -179,9 +182,12 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
   const [legendaExt, setLegendaExt] = useState<string | null>(null);
   const [legendaAtraso, setLegendaAtraso] = useState(0);
   const [legendaMsg, setLegendaMsg] = useState<string | null>(null);
+  const [legendaTextoAtual, setLegendaTextoAtual] = useState<string | null>(null);
   const faixaExtRef = useRef<TextTrack | null>(null);
   const falasRef = useRef<Fala[]>([]);
   const legendaEscolhidaRef = useRef<string | null>(null);
+  const legendaAtrasoRef = useRef(0);
+  const legendaTextoRef = useRef<string | null>(null);
   
   // Cast states
   const [castState, setCastState] = useState<CastState>({ isConnected: false, deviceName: null, method: null });
@@ -465,17 +471,53 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
 
     if (isHls(urlAtiva) && Hls.isSupported()) {
       // Segmentos https que vieram pelo proxy tentam direto (ver segmentoDireto).
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: true, fLoader: criarCarregadorDireto() });
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        fLoader: criarCarregadorDireto(),
+        capLevelToPlayerSize: false,
+      });
       hlsDaVez = hls;
       hlsRef.current = hls;
       hls.loadSource(url);
       hls.attachMedia(video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => seguro(() => {
-        setQualityLevels(hls.levels.map((level, id) => ({
-          id,
-          label: level.height ? `${level.height}p` : `${Math.round(level.bitrate / 1000)} kbps`,
-        })));
+        // Identifica se há faixas em 1080p, 2K ou 4K
+        const tem1080pOuMais = hls.levels.some((lvl) => (lvl.height || 0) >= 1080);
+
+        // Se houver 1080p+, exclui resoluções inferiores (< 1080p como 720p, 480p, 360p)
+        const niveisValidos = hls.levels
+          .map((level, id) => ({
+            id,
+            height: level.height || 0,
+            bitrate: level.bitrate || 0,
+            label: level.height ? `${level.height}p` : `${Math.round(level.bitrate / 1000)} kbps`,
+          }))
+          .filter((lvl) => !tem1080pOuMais || lvl.height >= 1080);
+
+        setQualityLevels(niveisValidos.map(({ id, label }) => ({ id, label })));
+
+        // Trava rigorosamente no nível máximo (1080p, 2K, 4K)
+        if (hls.levels && hls.levels.length > 0) {
+          let maxIdx = 0;
+          let maxHeight = 0;
+          let maxBitrate = 0;
+          hls.levels.forEach((lvl, idx) => {
+            const h = lvl.height || 0;
+            const b = lvl.bitrate || 0;
+            if (h > maxHeight || (h === maxHeight && b > maxBitrate)) {
+              maxHeight = h;
+              maxBitrate = b;
+              maxIdx = idx;
+            }
+          });
+
+          hls.startLevel = maxIdx;
+          hls.currentLevel = maxIdx;
+          hls.loadLevel = maxIdx;
+          setSelectedQuality(maxIdx);
+        }
 
         if (hls.audioTracks && hls.audioTracks.length > 0) {
           setAudioTracks(hls.audioTracks.map((track, id) => ({
@@ -500,6 +542,18 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
           id,
           label: track.name || track.lang || `Legenda ${id + 1}`,
         })));
+
+        // Ativação automática de legendas embutidas em português (quando não há legenda externa ativa)
+        if (hls.subtitleTracks && hls.subtitleTracks.length > 0 && !legendaEscolhidaRef.current) {
+          const idxPtSub = hls.subtitleTracks.findIndex((t) => 
+            /pt|por|bra|pob/i.test(t.lang || '') || /portugu[eê]s|brasil/i.test(t.name || '')
+          );
+          const subToSelect = idxPtSub >= 0 ? idxPtSub : 0;
+          hls.subtitleDisplay = true;
+          hls.subtitleTrack = subToSelect;
+          setSelectedSubtitle(subToSelect);
+        }
+
         setDuration(Number.isFinite(video.duration) ? video.duration : 0);
         setIsLoading(false);
         carregarProgresso();
@@ -838,29 +892,91 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
     };
   }, []);
 
-  // --- Legendas externas (OpenSubtitles) ---------------------------------
+  // --- Legendas externas (OpenSubtitles) + Camada de Legenda Garantida ---
+  const atualizarLegendaVisivel = useCallback(() => {
+    const video = videoRef.current;
+    const falas = falasRef.current;
+    if (!video || !legendaEscolhidaRef.current || !falas.length) {
+      if (legendaTextoRef.current !== null) {
+        legendaTextoRef.current = null;
+        setLegendaTextoAtual(null);
+      }
+      return;
+    }
+
+    const emPlayerNativo =
+      document.pictureInPictureElement === video ||
+      Boolean((video as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }).webkitDisplayingFullscreen);
+
+    if (faixaExtRef.current) {
+      const modoDesejado: TextTrackMode = emPlayerNativo ? 'showing' : 'disabled';
+      if (faixaExtRef.current.mode !== modoDesejado) {
+        faixaExtRef.current.mode = modoDesejado;
+      }
+    }
+
+    if (emPlayerNativo) {
+      if (legendaTextoRef.current !== null) {
+        legendaTextoRef.current = null;
+        setLegendaTextoAtual(null);
+      }
+      return;
+    }
+
+    const t = video.currentTime;
+    const atraso = legendaAtrasoRef.current;
+    const ativas: string[] = [];
+    for (let i = 0; i < falas.length; i++) {
+      const f = falas[i];
+      const ini = Math.max(0, f.inicio + atraso);
+      const fim = f.fim + atraso;
+      if (ini > t) break;
+      if (t >= ini && t <= fim) ativas.push(f.texto);
+    }
+    const proximoTexto = ativas.length > 0 ? ativas.join('\n') : null;
+    if (proximoTexto !== legendaTextoRef.current) {
+      legendaTextoRef.current = proximoTexto;
+      setLegendaTextoAtual(proximoTexto);
+    }
+  }, []);
+
   const pintarFalas = useCallback((atraso: number) => {
+    legendaAtrasoRef.current = atraso;
     const video = videoRef.current;
     if (!video) return;
     let faixa = faixaExtRef.current;
     if (!faixa) {
-      faixa = video.addTextTrack('subtitles', 'Legenda', 'pt');
-      faixaExtRef.current = faixa;
+      try {
+        faixa = video.addTextTrack('subtitles', 'Português', 'pt');
+        faixaExtRef.current = faixa;
+      } catch {
+        faixa = null;
+      }
     }
-    const marcas = faixa.cues;
-    if (marcas) for (let i = marcas.length - 1; i >= 0; i--) faixa.removeCue(marcas[i]);
-    for (const fala of falasRef.current) {
-      const fim = fala.fim + atraso;
-      if (fim <= 0) continue;
-      faixa.addCue(new VTTCue(Math.max(0, fala.inicio + atraso), fim, fala.texto));
+    if (faixa) {
+      const marcas = faixa.cues;
+      if (marcas) for (let i = marcas.length - 1; i >= 0; i--) faixa.removeCue(marcas[i]);
+      for (const fala of falasRef.current) {
+        const fim = fala.fim + atraso;
+        if (fim <= 0) continue;
+        try {
+          faixa.addCue(new VTTCue(Math.max(0, fala.inicio + atraso), fim, fala.texto));
+        } catch { /* navegadores antigos de TV sem VTTCue usam a camada React */ }
+      }
+      const emPlayerNativo =
+        document.pictureInPictureElement === video ||
+        Boolean((video as HTMLVideoElement & { webkitDisplayingFullscreen?: boolean }).webkitDisplayingFullscreen);
+      faixa.mode = emPlayerNativo ? 'showing' : 'disabled';
     }
-    faixa.mode = 'showing';
-  }, []);
+    atualizarLegendaVisivel();
+  }, [atualizarLegendaVisivel]);
 
-  const escolherLegendaExterna = useCallback(async (opcao: LegendaOpcao | null, guardar = true) => {
+  const escolherLegendaExterna = useCallback(async (opcao: LegendaOpcao | null, guardar = true): Promise<boolean> => {
     legendaEscolhidaRef.current = opcao?.id ?? null;
     if (!opcao) {
       falasRef.current = [];
+      legendaTextoRef.current = null;
+      setLegendaTextoAtual(null);
       if (faixaExtRef.current) {
         const marcas = faixaExtRef.current.cues;
         if (marcas) for (let i = marcas.length - 1; i >= 0; i--) faixaExtRef.current.removeCue(marcas[i]);
@@ -869,50 +985,108 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       setLegendaExt(null);
       setLegendaMsg(null);
       if (guardar) guardarIdioma('');
-      return;
+      return false;
     }
     setLegendaExt(opcao.id);
     setLegendaAtraso(0);
+    legendaAtrasoRef.current = 0;
     setLegendaMsg('Baixando a legenda…');
     // Só uma legenda por vez: a do próprio vídeo, se estava ligada, sai.
     if (hlsRef.current) hlsRef.current.subtitleDisplay = false;
     setSelectedSubtitle(-1);
     try {
       const falas = await carregarLegenda(opcao);
-      if (legendaEscolhidaRef.current !== opcao.id) return; // a pessoa já trocou
+      if (legendaEscolhidaRef.current !== opcao.id) return false; // a pessoa já trocou
+      if (!falas.length) {
+        setLegendaMsg('Legenda vazia — tentando outra versão…');
+        return false;
+      }
       falasRef.current = falas;
       pintarFalas(0);
-      setLegendaMsg(falas.length ? null : 'Legenda vazia — tente outra versão.');
+      setLegendaMsg(null);
       if (guardar) guardarIdioma(opcao.idioma);
+      return true;
     } catch {
-      if (legendaEscolhidaRef.current !== opcao.id) return;
+      if (legendaEscolhidaRef.current !== opcao.id) return false;
       setLegendaExt(null);
       setLegendaMsg('Não foi possível baixar esta legenda. Tente outra versão.');
+      return false;
     }
   }, [pintarFalas]);
 
-  // Título novo: busca a lista (uma consulta pequena) e, se a pessoa já tinha
-  // escolhido um idioma antes, liga a primeira versão dele sozinho.
+  // Título novo: busca sempre legendas automáticas (com fallback de título no TMDB
+  // e tentativa sequencial entre espelhos caso o primeiro arquivo SRT falhe).
   useEffect(() => {
     let vivo = true;
+    faixaExtRef.current = null;
     void escolherLegendaExterna(null, false);
     setLegendasExt([]);
     setLegendaAtraso(0);
     if (!movie) return;
-    buscarLegendas(movie.tmdbId, movie.type === 'series', movie.seasonNumber ?? 0, movie.episodeNumber ?? 0)
-      .then((lista) => {
+
+    const tituloBusca = movie.seriesName || movie.origem?.titulo || movie.name;
+    buscarLegendas(
+      movie.tmdbId,
+      movie.type === 'series',
+      movie.seasonNumber ?? 0,
+      movie.episodeNumber ?? 0,
+      tituloBusca,
+    ).then(async (lista) => {
+      if (!vivo || !lista.length) return;
+      setLegendasExt(lista);
+      const idiomaSalvo = idiomaGuardado();
+      const preferido = idiomaSalvo || 'pob';
+      const candidatas: LegendaOpcao[] = [];
+      const adicionar = (itens: LegendaOpcao[]) => {
+        for (const item of itens) {
+          if (!candidatas.some((c) => c.id === item.id)) candidatas.push(item);
+        }
+      };
+      adicionar(lista.filter((l) => l.idioma === preferido));
+      adicionar(lista.filter((l) => l.idioma === 'pob'));
+      adicionar(lista.filter((l) => l.idioma === 'por'));
+      adicionar(lista);
+
+      for (const candidata of candidatas) {
         if (!vivo) return;
-        setLegendasExt(lista);
-        const idioma = idiomaGuardado();
-        const primeira = idioma ? lista.find((l) => l.idioma === idioma) : undefined;
-        if (primeira) void escolherLegendaExterna(primeira, false);
-      });
+        const carregou = await escolherLegendaExterna(candidata, false);
+        if (carregou) break;
+      }
+    });
     return () => { vivo = false; };
   }, [movie, escolherLegendaExterna]);
 
   useEffect(() => {
+    legendaAtrasoRef.current = legendaAtraso;
     if (legendaExt && falasRef.current.length) pintarFalas(legendaAtraso);
   }, [legendaAtraso, legendaExt, pintarFalas]);
+
+  // Sincronização contínua de alta precisão da legenda com o tempo do vídeo e eventos de carga
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !legendaExt) {
+      if (legendaTextoRef.current !== null) {
+        legendaTextoRef.current = null;
+        setLegendaTextoAtual(null);
+      }
+      return;
+    }
+    const reancorar = () => {
+      faixaExtRef.current = null;
+      if (falasRef.current.length) pintarFalas(legendaAtrasoRef.current);
+    };
+    atualizarLegendaVisivel();
+    const timer = window.setInterval(atualizarLegendaVisivel, 100);
+    video.addEventListener('timeupdate', atualizarLegendaVisivel);
+    video.addEventListener('seeked', atualizarLegendaVisivel);
+    video.addEventListener('loadedmetadata', reancorar);
+    return () => {
+      window.clearInterval(timer);
+      video.removeEventListener('timeupdate', atualizarLegendaVisivel);
+      video.removeEventListener('seeked', atualizarLegendaVisivel);
+      video.removeEventListener('loadedmetadata', reancorar);
+    };
+  }, [legendaExt, atualizarLegendaVisivel, pintarFalas]);
 
   // Abertura, recapitulação e créditos marcados no TheIntroDB, pelo id do
   // TMDB. Sem marca para o título, o botão não aparece.
@@ -1256,6 +1430,13 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
           onClick={(e) => e.stopPropagation()}
         />
       </div>
+
+      {/* Camada de Legendas Automáticas (100% compatível com MP4, HLS, Fullscreen e Smart TVs) */}
+      {legendaTextoAtual && !error && (
+        <div className={`movie-subtitle-overlay ${showControls ? 'com-controles' : ''}`}>
+          <span className="movie-subtitle-box">{legendaTextoAtual}</span>
+        </div>
+      )}
 
       {/* Skip Intro / Recap Button */}
       {showSkipIntro && trechoAtual && (

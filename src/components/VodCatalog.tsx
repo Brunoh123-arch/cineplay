@@ -959,12 +959,13 @@ export function VodCatalog({
           sources: ordenadas,
           initialSourceUrl: escolhida,
           category: 'Filmes',
+          year: aberto?.ano,
           type: 'movie',
         },
         null,
       );
     },
-    [onSelectMovie, generos, aberto],
+    [onSelectMovie, generos, aberto, tmdbFallbackId],
   );
 
   // Reproduzir episódio de série

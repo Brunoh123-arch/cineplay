@@ -514,3 +514,36 @@ export function episodiosDaTemporada(tmdbId: number, temporada: number): Promise
   return promessa;
 }
 
+const imdbCache = new Map<string, Promise<string | null>>();
+
+/** Busca o IMDb ID (tt...) diretamente na API oficial do TMDB como fallback rápido e confiável. */
+export function imdbIdDe(tmdbId: number, serie: boolean): Promise<string | null> {
+  const chave = `${serie ? 'tv' : 'movie'}:${tmdbId}`;
+  const existente = imdbCache.get(chave);
+  if (existente) return existente;
+
+  const promessa = (async (): Promise<string | null> => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    try {
+      const tipo = serie ? 'tv' : 'movie';
+      const r = await fetch(`${TMDB_BASE}/${tipo}/${tmdbId}/external_ids?api_key=${TMDB_API_KEY}`, {
+        signal: ctrl.signal,
+      });
+      if (!r.ok) return null;
+      const json = (await r.json()) as { imdb_id?: string | null };
+      const imdb = typeof json?.imdb_id === 'string' && json.imdb_id.startsWith('tt') ? json.imdb_id.trim() : null;
+      return imdb;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+
+  promessa.then((res) => { if (!res) imdbCache.delete(chave); });
+  imdbCache.set(chave, promessa);
+  return promessa;
+}
+
+

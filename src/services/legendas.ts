@@ -12,14 +12,15 @@
  */
 
 import { linkFilmes } from './listas';
+import { imdbIdDe, melhorMatch } from './tmdbService';
 
 const OPENSUBTITLES = 'https://opensubtitles-v3.strem.io/subtitles';
 const FRAGMENTOS = 100;
 
 /** Idiomas oferecidos, na ordem em que aparecem, e quantas versões de cada. */
 const IDIOMAS: { codigo: string; rotulo: string; limite: number }[] = [
-  { codigo: 'pob', rotulo: 'Português (Brasil)', limite: 5 },
-  { codigo: 'por', rotulo: 'Português (Portugal)', limite: 3 },
+  { codigo: 'pob', rotulo: 'Português (Brasil)', limite: 8 },
+  { codigo: 'por', rotulo: 'Português (Portugal)', limite: 4 },
   { codigo: 'eng', rotulo: 'Inglês', limite: 3 },
   { codigo: 'spa', rotulo: 'Espanhol', limite: 2 },
 ];
@@ -50,7 +51,9 @@ function fragmentoDe(tipo: 'f' | 's', tmdb: number): Promise<Map<number, string>
   const nome = `${VOD}${arquivoDoFragmento}`;
   let pronto = fragmentos.get(nome);
   if (!pronto) {
-    pronto = fetch(`${VOD}imdb/${arquivoDoFragmento}.txt`)
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 2500);
+    pronto = fetch(`${VOD}imdb/${arquivoDoFragmento}.txt`, { signal: ctrl.signal })
       .then((r) => (r.ok ? r.text() : ''))
       .then((texto) => {
         const mapa = new Map<number, string>();
@@ -60,7 +63,8 @@ function fragmentoDe(tipo: 'f' | 's', tmdb: number): Promise<Map<number, string>
         }
         return mapa;
       })
-      .catch(() => new Map<number, string>());
+      .catch(() => new Map<number, string>())
+      .finally(() => clearTimeout(timer));
     // Falha de rede não pode ficar guardada: a próxima abertura tenta de novo.
     pronto.then((m) => { if (!m.size) fragmentos.delete(nome); });
     fragmentos.set(nome, pronto);
@@ -70,18 +74,35 @@ function fragmentoDe(tipo: 'f' | 's', tmdb: number): Promise<Map<number, string>
 
 /** As legendas do título, do melhor idioma para o pior. Vazio quando não há. */
 export function buscarLegendas(
-  tmdbId: number | undefined, serie: boolean, temporada = 0, episodio = 0,
+  tmdbId: number | undefined,
+  serie: boolean,
+  temporada = 0,
+  episodio = 0,
+  titulo?: string,
 ): Promise<LegendaOpcao[]> {
-  if (!tmdbId) return Promise.resolve([]);
-  const chave = `${serie ? 's' : 'f'}|${tmdbId}|${temporada}|${episodio}`;
+  const chaveTitulo = (titulo || '').trim().toLowerCase();
+  if (!tmdbId && !chaveTitulo) return Promise.resolve([]);
+  const chave = `${serie ? 's' : 'f'}|${tmdbId || chaveTitulo}|${temporada}|${episodio}`;
   let pronta = listas.get(chave);
   if (!pronta) {
     pronta = (async () => {
-      const imdb = (await fragmentoDe(serie ? 's' : 'f', tmdbId)).get(tmdbId);
+      let id = tmdbId;
+      if (!id && titulo) {
+        const achado = await melhorMatch(titulo, serie ? 'tv' : 'movie');
+        id = achado?.resultado.id;
+      }
+      if (!id) return [];
+
+      // Tenta o mapa estático rápido e, se falhar ou não conter o título, busca direto no TMDB oficial
+      const doMapa = (await fragmentoDe(serie ? 's' : 'f', id)).get(id);
+      const imdb = doMapa || (await imdbIdDe(id, serie));
       if (!imdb) return [];
+
       const alvo = serie && temporada > 0
         ? `series/${imdb}:${temporada}:${episodio}` : `movie/${imdb}`;
-      const r = await fetch(`${OPENSUBTITLES}/${alvo}.json`);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      const r = await fetch(`${OPENSUBTITLES}/${alvo}.json`, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
       if (!r.ok) return [];
       const json = await r.json() as { subtitles?: Record<string, unknown>[] };
       const saida: LegendaOpcao[] = [];
@@ -114,7 +135,21 @@ function segundos(texto: string): number {
   return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4].padEnd(3, '0')) / 1000;
 }
 
-/** SRT (ou o que o servidor mandar em VTT) em falas; marcação de estilo que o vídeo não entende sai. */
+function limparTextoLegenda(bruto: string): string {
+  return bruto
+    .replace(/\{\\[^}]*\}/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .trim();
+}
+
+/** SRT (ou o que o servidor mandar em VTT) em falas limpas e ordenadas por tempo. */
 export function lerLegenda(texto: string): Fala[] {
   const falas: Fala[] = [];
   const blocos = texto.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split(/\n{2,}/);
@@ -126,13 +161,10 @@ export function lerLegenda(texto: string): Fala[] {
     const inicio = segundos(de);
     const fim = segundos(ate);
     if (Number.isNaN(inicio) || Number.isNaN(fim) || fim <= inicio) continue;
-    const fala = linhas.slice(i + 1).join('\n')
-      .replace(/\{\\[^}]*\}/g, '')                    // {\an8}
-      .replace(/<\/?(?:font|span|c)[^>]*>/gi, '')     // só <i>, <b>, <u> o vídeo aceita
-      .trim();
+    const fala = limparTextoLegenda(linhas.slice(i + 1).join('\n'));
     if (fala) falas.push({ inicio, fim, texto: fala });
   }
-  return falas;
+  return falas.sort((a, b) => a.inicio - b.inicio);
 }
 
 export function carregarLegenda(opcao: LegendaOpcao): Promise<Fala[]> {
@@ -149,9 +181,14 @@ export function carregarLegenda(opcao: LegendaOpcao): Promise<Fala[]> {
 
 const IDIOMA_GUARDADO = 'legenda-idioma';
 
-/** O idioma que a pessoa escolheu da última vez; '' é "desligadas". */
+/** O idioma que a pessoa escolheu da última vez; padrão 'pob' (Português Brasil); '' é "desligadas". */
 export function idiomaGuardado(): string {
-  try { return localStorage.getItem(IDIOMA_GUARDADO) ?? ''; } catch { return ''; }
+  try {
+    const val = localStorage.getItem(IDIOMA_GUARDADO);
+    return val !== null ? val : 'pob';
+  } catch {
+    return 'pob';
+  }
 }
 
 export function guardarIdioma(codigo: string): void {

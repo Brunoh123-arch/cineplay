@@ -573,14 +573,41 @@ export const VideoPlayer = memo(function VideoPlayer({
           setAudioTracks([]);
         }
         if (hls.levels?.length > 1) {
-          setQualityLevels([
-            { id: -1, label: 'Automática' },
-            ...hls.levels.map((level, id) => ({
+          // Identifica se há faixas em 1080p, 2K ou 4K
+          const tem1080pOuMais = hls.levels.some((lvl) => (lvl.height || 0) >= 1080);
+
+          // Se houver 1080p+, exclui resoluções inferiores (< 1080p como 720p, 480p, 360p)
+          const niveisValidos = hls.levels
+            .map((level, id) => ({
               id,
+              height: level.height || 0,
+              bitrate: level.bitrate || 0,
               label: `${level.height}p${level.bitrate ? ` (${Math.round(level.bitrate / 1000)}k)` : ''}`,
-            })),
+            }))
+            .filter((lvl) => !tem1080pOuMais || lvl.height >= 1080);
+
+          let maxLevelIdx = 0;
+          let maxHeight = 0;
+          let maxBitrate = 0;
+          hls.levels.forEach((lvl, idx) => {
+            const h = lvl.height || 0;
+            const b = lvl.bitrate || 0;
+            if (h > maxHeight || (h === maxHeight && b > maxBitrate)) {
+              maxHeight = h;
+              maxBitrate = b;
+              maxLevelIdx = idx;
+            }
+          });
+
+          hls.startLevel = maxLevelIdx;
+          hls.currentLevel = maxLevelIdx;
+          hls.loadLevel = maxLevelIdx;
+
+          setQualityLevels([
+            { id: maxLevelIdx, label: 'Máxima (1080p+)' },
+            ...niveisValidos.map(({ id, label }) => ({ id, label })),
           ]);
-          setSelectedQuality(hls.currentLevel);
+          setSelectedQuality(maxLevelIdx);
         } else {
           setQualityLevels([]);
         }
