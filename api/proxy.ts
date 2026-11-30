@@ -280,7 +280,6 @@ export default async function handler(request: Request): Promise<Response> {
     if (rangeHeader) clientHeaders['Range'] = rangeHeader;
 
     const originalReferer = clientHeaders['Referer'];
-    const originalOrigin = clientHeaders['Origin'];
 
     let currentUrl = decodedUrl;
     let finalResponse: Response | null = null;
@@ -298,15 +297,21 @@ export default async function handler(request: Request): Promise<Response> {
           const locationHeader = response.headers.get('location')!;
           try { await response.body?.cancel(); } catch { /* corpo descartado */ }
 
-          currentUrl = resolveUrl(locationHeader, currentUrl);
+          const nextUrl = resolveUrl(locationHeader, currentUrl);
+          const nextHost = (() => { try { return new URL(nextUrl).hostname; } catch { return ''; } })();
+          const prevHost = (() => { try { return new URL(currentUrl).hostname; } catch { return ''; } })();
+
+          currentUrl = nextUrl;
           const setCookie = response.headers.get('set-cookie');
           if (setCookie) {
             const existingCookie = clientHeaders['Cookie'] || '';
             clientHeaders['Cookie'] = existingCookie ? `${existingCookie}; ${setCookie}` : setCookie;
           }
 
-          clientHeaders['Referer'] = originalReferer;
-          clientHeaders['Origin'] = originalOrigin;
+          if (nextHost !== prevHost && !referer) {
+            clientHeaders['Referer'] = `${new URL(currentUrl).protocol}//${nextHost}/`;
+            delete clientHeaders['Origin'];
+          }
           continue;
         }
 
@@ -335,33 +340,66 @@ export default async function handler(request: Request): Promise<Response> {
       }
     }
 
-    if (finalResponse.status === 403 || finalResponse.status === 404) {
-      const strategies: Array<Record<string, string>> = [
+    let winningUa: string | null = null;
+    if (!finalResponse.ok && finalResponse.status !== 206) {
+      const strategies: Array<{ headers: Record<string, string>; uaName: string | null }> = [
         {
-          'User-Agent': clientHeaders['User-Agent'],
-          Referer: originalReferer,
-          Accept: '*/*',
-          ...(clientHeaders['Cookie'] ? { Cookie: clientHeaders['Cookie'] } : {}),
-          ...(rangeHeader ? { Range: rangeHeader } : {}),
+          headers: {
+            'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'VLC/3.0.20 LibVLC/3.0.20',
         },
         {
-          'User-Agent':
-            'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
-          ...(rangeHeader ? { Range: rangeHeader } : {}),
+          headers: {
+            'User-Agent': 'IPTVSmartersPro',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'IPTVSmartersPro',
         },
         {
-          'User-Agent': 'Lavf/58.29.100',
-          Accept: '*/*',
-          ...(rangeHeader ? { Range: rangeHeader } : {}),
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
         },
-        { ...(rangeHeader ? { Range: rangeHeader } : {}) },
+        {
+          headers: {
+            'User-Agent': 'Lavf/58.29.100',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'Lavf/58.29.100',
+        },
+        {
+          headers: {
+            'User-Agent': clientHeaders['User-Agent'],
+            Referer: originalReferer,
+            Accept: '*/*',
+            ...(clientHeaders['Cookie'] ? { Cookie: clientHeaders['Cookie'] } : {}),
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: null,
+        },
+        {
+          headers: {
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: null,
+        },
       ];
 
-      for (const headers of strategies) {
+      for (const strat of strategies) {
         try {
-          const retry = await fetch(currentUrl, { method: 'GET', headers });
+          const retry = await fetch(currentUrl, { method: 'GET', headers: strat.headers });
           if (retry.ok || retry.status === 206) {
             finalResponse = retry;
+            if (strat.uaName) winningUa = strat.uaName;
             break;
           }
           await retry.body?.cancel();
@@ -409,10 +447,11 @@ export default async function handler(request: Request): Promise<Response> {
 
     const proxyOrigin = reqUrl.origin;
     const childReferer = referer ?? `${new URL(currentUrl).origin}/`;
+    const effectiveUa = winningUa || ua || null;
 
     if (manifestHls) {
       const text = hlsText ?? await finalResponse.text();
-      return new Response(rewriteM3u8(text, currentUrl, proxyOrigin, childReferer, ua), {
+      return new Response(rewriteM3u8(text, currentUrl, proxyOrigin, childReferer, effectiveUa), {
         status: finalResponse.status,
         headers: {
           'Content-Type': 'application/vnd.apple.mpegurl',
@@ -424,7 +463,7 @@ export default async function handler(request: Request): Promise<Response> {
 
     if (manifestDash) {
       const text = await finalResponse.text();
-      return new Response(rewriteMpd(text, currentUrl, proxyOrigin, referer, ua), {
+      return new Response(rewriteMpd(text, currentUrl, proxyOrigin, referer, effectiveUa), {
         status: finalResponse.status,
         headers: {
           'Content-Type': 'application/dash+xml',
