@@ -139,6 +139,7 @@ export const VideoPlayer = memo(function VideoPlayer({
   const [showAudioMenu, setShowAudioMenu] = useState(false);
   const [qualityLevels, setQualityLevels] = useState<Array<{ id: number; label: string }>>([]);
   const [selectedQuality, setSelectedQuality] = useState(-1);
+  const lockedQualityRef = useRef<number>(-1);
   const [showQualityMenu, setShowQualityMenu] = useState(false);
   const controlsTimeoutRef = useRef<number | null>(null);
   const isPlayingRef = useRef(false);
@@ -537,12 +538,16 @@ export const VideoPlayer = memo(function VideoPlayer({
       mpegtsRef.current = player;
       tocar();
     } else if (Hls.isSupported()) {
+      lockedQualityRef.current = -1;
       const hlsConfig = zeroDelayService.obterConfigHls(modoZeroDelayRef.current);
       const hls = new Hls({
         enableWorker: true,
         capLevelToPlayerSize: false,
         capLevelOnFPSDrop: false,
-        abrEwmaDefaultEstimate: 25_000_000,
+        abrEwmaDefaultEstimate: 50_000_000,
+        minAutoBitrate: 4_000_000,
+        abrBandWidthFactor: 0.99,
+        abrBandWidthUpFactor: 0.99,
         ...hlsConfig,
         // Pela origem, quem monta o endereço do segmento é o hls.js, e alguns
         // canais guardam os segmentos noutra pasta. Passando pelo proxy a
@@ -589,7 +594,7 @@ export const VideoPlayer = memo(function VideoPlayer({
             }))
             .filter((lvl) => !tem1080pOuMais || lvl.height >= 1080);
 
-          let maxLevelIdx = 0;
+          let maxLevelIdx = hls.levels.length - 1;
           let maxHeight = 0;
           let maxBitrate = 0;
           hls.levels.forEach((lvl, idx) => {
@@ -602,8 +607,10 @@ export const VideoPlayer = memo(function VideoPlayer({
             }
           });
 
+          lockedQualityRef.current = maxLevelIdx;
           hls.startLevel = maxLevelIdx;
           hls.currentLevel = maxLevelIdx;
+          hls.nextLevel = maxLevelIdx;
           hls.loadLevel = maxLevelIdx;
 
           setQualityLevels([
@@ -615,6 +622,18 @@ export const VideoPlayer = memo(function VideoPlayer({
           setQualityLevels([]);
         }
       });
+
+      // Guardião anti-downgrade: impede que o HLS derrube a qualidade sozinho
+      const manterQualidadeTravada = (_event: unknown, data: { level?: number }) => {
+        const travado = lockedQualityRef.current;
+        if (travado >= 0 && typeof data?.level === 'number' && data.level !== travado) {
+          hls.currentLevel = travado;
+          hls.nextLevel = travado;
+          hls.loadLevel = travado;
+        }
+      };
+      hls.on(Hls.Events.LEVEL_SWITCHING, manterQualidadeTravada);
+      hls.on(Hls.Events.LEVEL_SWITCHED, manterQualidadeTravada);
 
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
         if (hls.audioTracks?.length > 1) {
@@ -1621,8 +1640,13 @@ export const VideoPlayer = memo(function VideoPlayer({
                       key={level.id}
                       className={`cast-option ${selectedQuality === level.id ? 'active' : ''}`}
                       onClick={() => {
+                        lockedQualityRef.current = level.id;
                         setSelectedQuality(level.id);
-                        if (hlsRef.current) hlsRef.current.currentLevel = level.id;
+                        if (hlsRef.current) {
+                          hlsRef.current.currentLevel = level.id;
+                          hlsRef.current.nextLevel = level.id;
+                          hlsRef.current.loadLevel = level.id;
+                        }
                         setShowQualityMenu(false);
                       }}
                     >

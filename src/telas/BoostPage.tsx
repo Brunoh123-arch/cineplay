@@ -4,15 +4,6 @@ import { BarraTopo } from '../components/BarraTopo';
 import './BoostPage.css';
 
 export function BoostPage() {
-  const [upscaling, setUpscaling] = useState<'off' | 'hd' | '4k'>(() => {
-    try {
-      const v = localStorage.getItem('saimo-upscaling');
-      return v ? JSON.parse(v) : '4k';
-    } catch {
-      return '4k';
-    }
-  });
-
   const [zeroDelay, setZeroDelay] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem('saimo-zero-delay');
@@ -32,14 +23,6 @@ export function BoostPage() {
   });
 
   const [multiTelas, setMultiTelas] = useState<boolean>(false);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('saimo-upscaling', JSON.stringify(upscaling));
-      document.documentElement.dataset.upscaling = upscaling;
-      window.dispatchEvent(new Event('saimo-upscaling-mudou'));
-    } catch {}
-  }, [upscaling]);
 
   useEffect(() => {
     try {
@@ -73,53 +56,6 @@ export function BoostPage() {
       </section>
 
       <div className="boost-painel">
-        {/* Card 1: 4K AI Upscaling */}
-        <div className="boost-card">
-          <div className="boost-card-info">
-            <h3>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7c5cff" strokeWidth="2">
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-              </svg>
-              <span>4K AI Upscaling Shader</span>
-            </h3>
-            <p>
-              Filtro de convolução de matriz em hardware que aprimora contornos e restaura detalhes em transmissões de TV e filmes em tempo real. Não consome internet adicional.
-            </p>
-            <div className={`boost-status-tag ${upscaling !== 'off' ? 'boost-tag-on' : 'boost-tag-off'}`}>
-              <span style={{ width: 6, height: 6, borderRadius: '50%', background: upscaling !== 'off' ? '#38d996' : '#8c92a6' }} />
-              <span>Modo Ativo: {upscaling === '4k' ? 'Ultra HD 4K' : upscaling === 'hd' ? 'Nitidez HD' : 'Desligado'}</span>
-            </div>
-          </div>
-          <div className="boost-card-action">
-            <span style={{ fontSize: '0.85rem', color: '#a0a5b8', fontWeight: 600 }}>Nível de Upscaling</span>
-            <div className="boost-opcoes-botoes">
-              <button
-                type="button"
-                className={`boost-btn-opt ${upscaling === 'off' ? 'ativo' : ''}`}
-                onClick={() => setUpscaling('off')}
-              >
-                Off
-              </button>
-              <button
-                type="button"
-                className={`boost-btn-opt ${upscaling === 'hd' ? 'ativo' : ''}`}
-                onClick={() => setUpscaling('hd')}
-              >
-                HD 1080p
-              </button>
-              <button
-                type="button"
-                className={`boost-btn-opt ${upscaling === '4k' ? 'ativo' : ''}`}
-                onClick={() => setUpscaling('4k')}
-              >
-                4K UHD
-              </button>
-            </div>
-          </div>
-        </div>
-
         {/* Card 2: Zero Delay Esportes */}
         <div className="boost-card">
           <div className="boost-card-info">

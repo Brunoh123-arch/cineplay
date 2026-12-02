@@ -478,6 +478,8 @@
   font-size: 0.85rem;
   color: #fff;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
   margin-left: 8px;
 }
 
@@ -487,6 +489,8 @@
   align-items: center;
   gap: 10px;
   margin-left: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .time-resolution-display .time-display {
@@ -1946,11 +1950,10 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.22);
   margin-bottom: 18px;
-  transition: height 0.22s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .movie-player .progress-container:hover {
-  height: 12px;
+  height: 8px;
 }
 
 .movie-player .progress-played {
@@ -1969,6 +1972,7 @@
   height: 52px;
   min-width: 52px;
   min-height: 52px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: rgba(28, 28, 36, 0.46);
   backdrop-filter: blur(24px) saturate(180%);
@@ -1976,7 +1980,8 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1), background 0.2s ease, border-color 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
+  transform: none !important;
 }
 
 .movie-player .control-btn svg {
@@ -1987,11 +1992,11 @@
 .movie-player .control-btn:hover {
   background: rgba(255, 255, 255, 0.2);
   border-color: rgba(255, 255, 255, 0.35);
-  transform: scale(1.09);
+  transform: none !important;
 }
 
 .movie-player .control-btn:active {
-  transform: scale(0.93);
+  transform: none !important;
 }
 
 .movie-player .control-btn.play-btn {
@@ -1999,10 +2004,12 @@
   height: 60px;
   min-width: 60px;
   min-height: 60px;
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.92);
   color: #0b0c14;
   border-color: rgba(255, 255, 255, 0.95);
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
+  transform: none !important;
 }
 
 .movie-player .control-btn.play-btn svg {
@@ -2012,7 +2019,7 @@
 
 .movie-player .control-btn.play-btn:hover {
   background: #ffffff;
-  transform: scale(1.1);
+  transform: none !important;
 }
 
 .movie-player .skip-intro-btn,
@@ -2020,13 +2027,15 @@
 .movie-player .episodes-btn,
 .movie-player .source-btn {
   min-height: 46px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: rgba(28, 28, 36, 0.52);
   backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1), background 0.2s ease;
+  transition: background 0.2s ease;
+  transform: none !important;
 }
 
 .movie-player .skip-intro-btn:hover,
@@ -2034,7 +2043,7 @@
 .movie-player .episodes-btn:hover,
 .movie-player .source-btn:hover {
   background: rgba(255, 255, 255, 0.22);
-  transform: scale(1.04);
+  transform: none !important;
 }
 
 .movie-player .settings-menu {

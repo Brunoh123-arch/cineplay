@@ -735,65 +735,16 @@ const Roteador = noSite ? BrowserRouter : HashRouter;
 
 function App() {
   useEffect(() => {
-    const syncUpscaling = () => {
-      try {
-        const raw = localStorage.getItem('saimo-upscaling');
-        const val = raw ? JSON.parse(raw) : '4k';
-        document.documentElement.dataset.upscaling = (val === 'hd' || val === '4k' || val === 'off') ? val : '4k';
-      } catch {
-        document.documentElement.dataset.upscaling = '4k';
-      }
-    };
-    syncUpscaling();
-    window.addEventListener('saimo-upscaling-mudou', syncUpscaling);
-
-    // Vídeo que já chega em 4K real (>= 2160p) dispensa o filtro; em HD/FHD aplica Super Resolução.
-    const marcarNativo = (alvo: EventTarget | null) => {
-      const video = alvo as HTMLVideoElement | null;
-      if (!video || video.tagName !== 'VIDEO' || !video.videoHeight) return;
-      const modo = document.documentElement.dataset.upscaling;
-      const meta = modo === '4k' ? 2160 : 1080;
-      if (video.videoHeight >= meta) video.dataset.nativo = '1';
-      else delete video.dataset.nativo;
-    };
-    const aoMudarVideo = (e: Event) => marcarNativo(e.target);
-    const reavaliarTodos = () => document.querySelectorAll('video').forEach((v) => marcarNativo(v));
-    // Eventos de mídia não sobem: na fase de captura o documento recebe todos.
-    document.addEventListener('loadedmetadata', aoMudarVideo, true);
-    document.addEventListener('resize', aoMudarVideo, true);
-    window.addEventListener('saimo-upscaling-mudou', reavaliarTodos);
-    window.addEventListener('storage', syncUpscaling);
-    return () => {
-      window.removeEventListener('saimo-upscaling-mudou', syncUpscaling);
-      window.removeEventListener('storage', syncUpscaling);
-      document.removeEventListener('loadedmetadata', aoMudarVideo, true);
-      document.removeEventListener('resize', aoMudarVideo, true);
-      window.removeEventListener('saimo-upscaling-mudou', reavaliarTodos);
-    };
+    delete document.documentElement.dataset.upscaling;
+    try {
+      localStorage.removeItem('saimo-upscaling');
+    } catch { /* ignore */ }
   }, []);
 
   return (
     <Roteador>
       <DpadNavigationProvider>
         <AdultModeProvider>
-          <svg width="0" height="0" style={{ position: 'absolute', pointerEvents: 'none' }} aria-hidden="true">
-            <defs>
-              <filter id="saimo-upscale-hd" colorInterpolationFilters="sRGB">
-                <feConvolveMatrix
-                  order="3"
-                  kernelMatrix="0 -0.45 0 -0.45 2.8 -0.45 0 -0.45 0"
-                  preserveAlpha="true"
-                />
-              </filter>
-              <filter id="saimo-upscale-4k" colorInterpolationFilters="sRGB">
-                <feConvolveMatrix
-                  order="3"
-                  kernelMatrix="-0.15 -0.55 -0.15 -0.55 3.8 -0.55 -0.15 -0.55 -0.15"
-                  preserveAlpha="true"
-                />
-              </filter>
-            </defs>
-          </svg>
           <AppLayout />
         </AdultModeProvider>
       </DpadNavigationProvider>

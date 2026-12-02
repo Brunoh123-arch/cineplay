@@ -20,8 +20,6 @@ import { episodiosDaTemporada, type EpisodioTmdb } from '../services/tmdbService
 import './MoviePlayer.css';
 import './AvisoApp.css';
 import { alternarTelaCheia, elementoEmTelaCheia, EVENTOS_TELA_CHEIA, soltarOrientacao } from '../utils/telaCheia';
-import { useLocalStorage } from '../hooks/useLocalStorage';
-import { CHAVE_UPSCALING, type ModoUpscaling } from '../telas/Ajustes';
 import { audioInteligenteService } from '../services/audioInteligente';
 import { IconeMaterial } from './IconeMaterial';
 import { selecionarAudioPortugues, formatarRotuloAudio } from '../utils/audioIdiomas';
@@ -141,29 +139,7 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
   });
   const [brightness, setBrightness] = useState(100);
   const [audioBoost, setAudioBoost] = useState<number>(() => audioInteligenteService.obterBoost());
-  const [upscaling, setUpscaling] = useLocalStorage<ModoUpscaling>(CHAVE_UPSCALING, '4k');
-
-  useEffect(() => {
-    const sync = () => {
-      try {
-        const raw = localStorage.getItem(CHAVE_UPSCALING);
-        const val = raw ? JSON.parse(raw) : '4k';
-        setUpscaling((val === 'hd' || val === '4k' || val === 'off') ? val : '4k');
-      } catch {
-        setUpscaling('4k');
-      }
-    };
-    window.addEventListener('saimo-upscaling-mudou', sync);
-    return () => {
-      window.removeEventListener('saimo-upscaling-mudou', sync);
-    };
-  }, [setUpscaling]);
-
-  const alterarUpscaling = (modo: ModoUpscaling) => {
-    setUpscaling(modo);
-    document.documentElement.dataset.upscaling = modo;
-    window.dispatchEvent(new Event('saimo-upscaling-mudou'));
-  };
+  const lockedQualityRef = useRef<number>(-1);
 
   const [trechos, setTrechos] = useState<Trecho[]>([]);
   const [trechoPulado, setTrechoPulado] = useState<Trecho | null>(null);
@@ -524,14 +500,18 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
 
     if (isHls(urlAtiva) && Hls.isSupported()) {
       // Segmentos https que vieram pelo proxy tentam direto (ver segmentoDireto).
+      lockedQualityRef.current = -1;
       const hls = new Hls({
         enableWorker: true,
-        lowLatencyMode: true,
+        lowLatencyMode: false,
         fLoader: criarCarregadorDireto(),
         capLevelToPlayerSize: false,
         capLevelOnFPSDrop: false,
-        abrEwmaDefaultEstimate: 25_000_000,
+        abrEwmaDefaultEstimate: 50_000_000,
         minAutoBitrate: 4_000_000,
+        abrBandWidthFactor: 0.99,
+        abrBandWidthUpFactor: 0.99,
+        maxBufferLength: 30,
       });
       hlsDaVez = hls;
       hlsRef.current = hls;
@@ -554,9 +534,9 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
 
         setQualityLevels(niveisValidos.map(({ id, label }) => ({ id, label })));
 
-        // Trava rigorosamente no nível máximo (1080p, 2K, 4K)
+        // Trava rigorosamente no nível máximo (1080p, 2K, 4K) sem permitir downgrade automático
         if (hls.levels && hls.levels.length > 0) {
-          let maxIdx = 0;
+          let maxIdx = hls.levels.length - 1;
           let maxHeight = 0;
           let maxBitrate = 0;
           hls.levels.forEach((lvl, idx) => {
@@ -569,8 +549,10 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
             }
           });
 
+          lockedQualityRef.current = maxIdx;
           hls.startLevel = maxIdx;
           hls.currentLevel = maxIdx;
+          hls.nextLevel = maxIdx;
           hls.loadLevel = maxIdx;
           setSelectedQuality(maxIdx);
         }
@@ -615,6 +597,18 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
         carregarProgresso();
         reproduzir();
       }));
+
+      // Guardião anti-downgrade: impede que o HLS derrube a qualidade sozinho
+      const manterQualidadeTravada = (_event: unknown, data: { level?: number }) => {
+        const travado = lockedQualityRef.current;
+        if (travado >= 0 && typeof data?.level === 'number' && data.level !== travado) {
+          hls.currentLevel = travado;
+          hls.nextLevel = travado;
+          hls.loadLevel = travado;
+        }
+      };
+      hls.on(Hls.Events.LEVEL_SWITCHING, manterQualidadeTravada);
+      hls.on(Hls.Events.LEVEL_SWITCHED, manterQualidadeTravada);
 
       hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_event, data) => seguro(() => setSelectedAudio(data.id)));
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => seguro(() => {
@@ -2381,7 +2375,6 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                 {videoResolution && (
                   <span className="video-resolution">
                     {videoResolution}
-                    {upscaling === 'hd' ? ' · Upscale FHD' : upscaling === '4k' ? ' · Upscale 4K' : ''}
                   </span>
                 )}
               </div>
@@ -2552,13 +2545,20 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                         value={selectedQuality}
                         onChange={(e) => {
                           const level = Number(e.target.value);
+                          lockedQualityRef.current = level;
                           setSelectedQuality(level);
-                          if (hlsRef.current) hlsRef.current.currentLevel = level;
+                          if (hlsRef.current) {
+                            hlsRef.current.currentLevel = level;
+                            hlsRef.current.nextLevel = level;
+                            hlsRef.current.loadLevel = level;
+                          }
                         }}
                         data-focusable="true"
                         data-nav-group="settings-menu"
                       >
-                        <option value={-1}>Automática</option>
+                        {qualityLevels.length === 0 && (
+                          <option value={-1}>Original</option>
+                        )}
                         {qualityLevels.map((level) => (
                           <option key={level.id} value={level.id}>{level.label}</option>
                         ))}
@@ -2742,19 +2742,6 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                         <option value="16:9">16:9</option>
                         <option value="4:3">4:3</option>
                         <option value="21:9">21:9 (Cinema)</option>
-                      </select>
-                    </div>
-                    <div className="settings-section">
-                      <label>Super Resolução (Upscaling)</label>
-                      <select
-                        value={upscaling}
-                        onChange={(e) => alterarUpscaling(e.target.value as ModoUpscaling)}
-                        data-focusable="true"
-                        data-nav-group="settings-menu"
-                      >
-                        <option value="off">Desligado</option>
-                        <option value="hd">Nitidez HD (720p → Full HD)</option>
-                        <option value="4k">Super Resolução Ultra (Full HD → 4K)</option>
                       </select>
                     </div>
                     <div className="settings-section">

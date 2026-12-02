@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Abertura } from '../components/Abertura';
 import { BarraTopo } from '../components/BarraTopo';
-import { CineMood } from '../components/CineMood';
 import { CartaoCapa, CartaoLargo, Fileira, Heroi, SemLista } from '../components/Telas';
 import { useCanais } from '../hooks/useCanais';
 import { useLocalStorage } from '../hooks/useLocalStorage';
@@ -122,15 +121,8 @@ export function Inicio() {
 
   const abrirCanal = (c: Channel) => navigate(`/tv/${c.id}`);
 
-  const sortearDestaque = () => {
-    if (!todosVod.length) return;
-    const outros = todosVod.filter((i) => i.titulo !== itemHeroi?.titulo);
-    const base = outros.length ? outros : todosVod;
-    setSob(base[Math.floor(Math.random() * base.length)]);
-  };
-
   return (
-    <div className="tela tela-com-barra">
+    <div className="tela tela-com-barra tela-inicio-apple">
       <Abertura />
       <BarraTopo />
       <Heroi
@@ -138,6 +130,9 @@ export function Inicio() {
         acoes={itemHeroi ? (
           <>
             <button type="button" className="heroi-btn-play" onClick={() => abrirVod(itemHeroi)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z" />
+              </svg>
               Assistir
             </button>
             <button
@@ -147,29 +142,15 @@ export function Inicio() {
             >
               {heroiNosFav ? 'Na minha lista' : '+ Minha lista'}
             </button>
-            {todosVod.length > 1 && (
-              <button type="button" className="heroi-btn-sec" onClick={sortearDestaque} title="Trocar destaque">
-                Outro destaque
-              </button>
-            )}
           </>
         ) : undefined}
-      />
-
-      <CineMood
-        itensVod={todosVod}
-        canaisNoAr={noAr}
-        aoAbrirVod={abrirVod}
-        aoAbrirCanal={abrirCanal}
-        aoDestacarVod={setSob}
-        modoKids={perfil.kids}
       />
 
       {!links.canais && <SemLista tipo="canais" />}
       {!links.filmes && <SemLista tipo="filmes" />}
 
       {andamento.length > 0 && (
-        <Fileira titulo={`Continue assistindo · ${perfil.nome}`}>
+        <Fileira titulo="Continue assistindo">
           {andamento.map((a) => (
             <CartaoCapa
               key={a.origem.titulo}
@@ -186,9 +167,9 @@ export function Inicio() {
 
       {recomendados.length > 0 && (
         <Fileira
-          titulo={perfil.kids ? `Seleção Kids para ${perfil.nome}` : `Escolhido para ${perfil.nome}`}
+          titulo={perfil.kids ? 'Para crianças' : 'Para você'}
           aoVerTodos={() => navigate('/movies')}
-          rotuloVerTodos="Explorar catálogo"
+          rotuloVerTodos="Ver tudo"
         >
           {recomendados.map((i) => (
             <CartaoCapa
@@ -204,7 +185,7 @@ export function Inicio() {
       )}
 
       {noAr.length > 0 && (
-        <Fileira titulo="Ao vivo agora" aoVerTodos={() => navigate('/tv')} rotuloVerTodos="Abrir Ao vivo">
+        <Fileira titulo="Ao vivo" aoVerTodos={() => navigate('/tv')} rotuloVerTodos="Ver canais">
           {noAr.map(({ canal, titulo, progresso }) => (
             <CartaoLargo
               key={canal.id}
@@ -220,7 +201,7 @@ export function Inicio() {
       )}
 
       {favCanais.length > 0 && (
-        <Fileira titulo="Canais favoritos" aoVerTodos={() => navigate('/favoritos')}>
+        <Fileira titulo="Canais favoritos" aoVerTodos={() => navigate('/favoritos')} rotuloVerTodos="Ver tudo">
           {favCanais.map((c) => (
             <CartaoLargo key={c.id} titulo={c.name} logo={c.logo}
               linha={getCurrentProgram(c.id)?.current?.title ?? c.category}
@@ -230,7 +211,7 @@ export function Inicio() {
       )}
 
       {vodFav.length > 0 && (
-        <Fileira titulo={`Minha lista · ${perfil.nome}`} aoVerTodos={() => navigate('/favoritos')}>
+        <Fileira titulo="Minha lista" aoVerTodos={() => navigate('/favoritos')} rotuloVerTodos="Ver tudo">
           {vodFav.slice(0, 20).map((i) => (
             <CartaoCapa key={`${i.tipo}${i.titulo}${i.ano}`} titulo={i.titulo} capa={i.capa}
               rotulo={ROTULO_TIPO[i.tipo]} aoAbrir={() => abrirVod(i)} aoPassar={() => setSob(i)} />
@@ -239,8 +220,8 @@ export function Inicio() {
       )}
 
       {filas.map((fila, idxFila) => (
-        <Fileira key={fila.titulo} titulo={idxFila === 0 ? `Em Alta · ${fila.titulo}` : fila.titulo} aoVerTodos={() => navigate('/movies')} rotuloVerTodos="Abrir On Demand">
-          {fila.itens.map((i, idxItem) => (
+        <Fileira key={fila.titulo} titulo={idxFila === 0 ? 'Em alta' : fila.titulo} aoVerTodos={() => navigate('/movies')} rotuloVerTodos="Ver tudo">
+          {fila.itens.map((i) => (
             <CartaoCapa
               key={`${i.tipo}${i.titulo}${i.ano}`}
               titulo={i.titulo}
@@ -248,7 +229,6 @@ export function Inicio() {
               rotulo={i.ano || ROTULO_TIPO[i.tipo]}
               aoAbrir={() => abrirVod(i)}
               aoPassar={() => setSob(i)}
-              extra={idxFila === 0 && idxItem < 10 ? <span className="cartao-capa-rank">#{idxItem + 1}</span> : undefined}
             />
           ))}
         </Fileira>
