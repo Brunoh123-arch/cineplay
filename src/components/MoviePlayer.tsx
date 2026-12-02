@@ -4,7 +4,7 @@ import { rota } from '../utils/rotas';
 import { useMediaSession } from '../hooks/useMediaSession';
 import { registrar as registrarAndamento } from '../services/continuar';
 import { buscarPulos, trechoEm, inicioDosCreditos, rotuloTrecho, type Trecho } from '../services/pulos';
-import { buscarLegendas, carregarLegenda, idiomaGuardado, guardarIdioma, type LegendaOpcao, type Fala } from '../services/legendas';
+import { buscarLegendas, carregarLegenda, idiomaGuardado, guardarIdioma, atrasoGuardado, guardarAtraso, type LegendaOpcao, type Fala } from '../services/legendas';
 import Hls from 'hls.js';
 import { criarCarregadorDireto } from '../utils/segmentoDireto';
 import { aoBloquearExtensao, extensaoBloqueada } from '../plataforma/bloqueioExtensoes';
@@ -188,6 +188,58 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
   const legendaEscolhidaRef = useRef<string | null>(null);
   const legendaAtrasoRef = useRef(0);
   const legendaTextoRef = useRef<string | null>(null);
+
+  // Modo Ambilight Dinâmico (Luz de Cinema) + Estúdio de Legendas CinePlay
+  const [ambilight, setAmbilight] = useState<boolean>(() => {
+    try { return localStorage.getItem('cineplay-ambilight') !== '0'; } catch { return true; }
+  });
+  const [ambilightCor, setAmbilightCor] = useState<string>('rgba(79, 243, 224, 0.24)');
+  const [estiloLegenda, setEstiloLegenda] = useState<{ tamanho: string; cor: string; fundo: string }>(() => {
+    try {
+      const salvo = JSON.parse(localStorage.getItem('cineplay-legenda-estilo') || 'null');
+      if (salvo && salvo.tamanho && salvo.cor && salvo.fundo) return salvo;
+    } catch { /* usa padrão */ }
+    return { tamanho: '1', cor: '#ffffff', fundo: 'rgba(0, 0, 0, 0.72)' };
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('cineplay-ambilight', ambilight ? '1' : '0'); } catch { /* ignora */ }
+  }, [ambilight]);
+
+  useEffect(() => {
+    try { localStorage.setItem('cineplay-legenda-estilo', JSON.stringify(estiloLegenda)); } catch { /* ignora */ }
+  }, [estiloLegenda]);
+
+  useEffect(() => {
+    if (!ambilight) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 16;
+    canvas.height = 9;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+
+    const timer = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video || video.paused || video.readyState < 2) return;
+      try {
+        ctx.drawImage(video, 0, 0, 16, 9);
+        const data = ctx.getImageData(0, 0, 16, 9).data;
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          r += data[i];
+          g += data[i + 1];
+          b += data[i + 2];
+          n++;
+        }
+        if (n > 0) {
+          setAmbilightCor(`rgba(${Math.round(r / n)}, ${Math.round(g / n)}, ${Math.round(b / n)}, 0.42)`);
+        }
+      } catch {
+        // Vídeos cross-origin sem CORS: mantém aura cinematográfica suave CinePlay
+      }
+    }, 420);
+    return () => window.clearInterval(timer);
+  }, [ambilight]);
   
   // Cast states
   const [castState, setCastState] = useState<CastState>({ isConnected: false, deviceName: null, method: null });
@@ -988,8 +1040,10 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       return false;
     }
     setLegendaExt(opcao.id);
-    setLegendaAtraso(0);
-    legendaAtrasoRef.current = 0;
+    const chaveAtraso = movie ? `${movie.tmdbId || movie.name}|${movie.seasonNumber ?? 0}|${movie.episodeNumber ?? 0}` : '';
+    const atrasoInicial = chaveAtraso ? atrasoGuardado(chaveAtraso) : 0;
+    setLegendaAtraso(atrasoInicial);
+    legendaAtrasoRef.current = atrasoInicial;
     setLegendaMsg('Baixando a legenda…');
     // Só uma legenda por vez: a do próprio vídeo, se estava ligada, sai.
     if (hlsRef.current) hlsRef.current.subtitleDisplay = false;
@@ -1002,7 +1056,7 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
         return false;
       }
       falasRef.current = falas;
-      pintarFalas(0);
+      pintarFalas(atrasoInicial);
       setLegendaMsg(null);
       if (guardar) guardarIdioma(opcao.idioma);
       return true;
@@ -1012,10 +1066,30 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       setLegendaMsg('Não foi possível baixar esta legenda. Tente outra versão.');
       return false;
     }
-  }, [pintarFalas]);
+  }, [movie, pintarFalas]);
 
-  // Título novo: busca sempre legendas automáticas (com fallback de título no TMDB
-  // e tentativa sequencial entre espelhos caso o primeiro arquivo SRT falhe).
+  const ajustarAtrasoLegenda = useCallback((delta: number | 'reset') => {
+    setLegendaAtraso((atual) => {
+      const proximo = delta === 'reset' ? 0 : Math.round((atual + delta) * 100) / 100;
+      if (movie) {
+        const chaveAtraso = `${movie.tmdbId || movie.name}|${movie.seasonNumber ?? 0}|${movie.episodeNumber ?? 0}`;
+        guardarAtraso(chaveAtraso, proximo);
+      }
+      return proximo;
+    });
+  }, [movie]);
+
+  const trocarVersaoLegenda = useCallback(() => {
+    if (!legendasExt.length) return;
+    const idxAtual = legendasExt.findIndex((l) => l.id === legendaExt);
+    const proximo = legendasExt[(idxAtual + 1) % legendasExt.length];
+    if (proximo) void escolherLegendaExterna(proximo, true);
+  }, [legendasExt, legendaExt, escolherLegendaExterna]);
+
+  // Título novo: busca legendas ranqueadas (WEB-DL/BluRay primeiro).
+  // Só ativa automaticamente em fontes LEGENDADAS (versao === 'leg') — em filmes
+  // dublados evita exibir tradução do áudio inglês que diverge da dublagem PT-BR.
+  const versaoFonteAtiva = fontes[fonteIdx]?.versao;
   useEffect(() => {
     let vivo = true;
     faixaExtRef.current = null;
@@ -1034,7 +1108,12 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
     ).then(async (lista) => {
       if (!vivo || !lista.length) return;
       setLegendasExt(lista);
+
+      // Em fontes dubladas, mantém a legenda pronta no menu sem forçar texto por cima da dublagem
+      const ehLegendado = versaoFonteAtiva === 'leg';
       const idiomaSalvo = idiomaGuardado();
+      if (!ehLegendado || idiomaSalvo === '') return;
+
       const preferido = idiomaSalvo || 'pob';
       const candidatas: LegendaOpcao[] = [];
       const adicionar = (itens: LegendaOpcao[]) => {
@@ -1054,14 +1133,32 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       }
     });
     return () => { vivo = false; };
-  }, [movie, escolherLegendaExterna]);
+  }, [movie, versaoFonteAtiva, escolherLegendaExterna]);
 
   useEffect(() => {
     legendaAtrasoRef.current = legendaAtraso;
     if (legendaExt && falasRef.current.length) pintarFalas(legendaAtraso);
   }, [legendaAtraso, legendaExt, pintarFalas]);
 
-  // Sincronização contínua de alta precisão da legenda com o tempo do vídeo e eventos de carga
+  // Atalhos universais de sincronia de legenda: G (-0.5s) e H (+0.5s)
+  useEffect(() => {
+    if (!legendaExt) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'g' || e.key === 'G') {
+        e.preventDefault();
+        ajustarAtrasoLegenda(-0.5);
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        ajustarAtrasoLegenda(0.5);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [legendaExt, ajustarAtrasoLegenda]);
+
+  // Sincronização contínua em 60fps (requestAnimationFrame) para zero lag entre fala e legenda
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !legendaExt) {
@@ -1075,14 +1172,19 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       faixaExtRef.current = null;
       if (falasRef.current.length) pintarFalas(legendaAtrasoRef.current);
     };
-    atualizarLegendaVisivel();
-    const timer = window.setInterval(atualizarLegendaVisivel, 100);
-    video.addEventListener('timeupdate', atualizarLegendaVisivel);
+    let rafId = 0;
+    let ativo = true;
+    const loop = () => {
+      if (!ativo) return;
+      atualizarLegendaVisivel();
+      rafId = window.requestAnimationFrame(loop);
+    };
+    rafId = window.requestAnimationFrame(loop);
     video.addEventListener('seeked', atualizarLegendaVisivel);
     video.addEventListener('loadedmetadata', reancorar);
     return () => {
-      window.clearInterval(timer);
-      video.removeEventListener('timeupdate', atualizarLegendaVisivel);
+      ativo = false;
+      window.cancelAnimationFrame(rafId);
       video.removeEventListener('seeked', atualizarLegendaVisivel);
       video.removeEventListener('loadedmetadata', reancorar);
     };
@@ -1419,6 +1521,17 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       className={`movie-player ${isFullscreen ? 'fullscreen' : ''} ${showControls || isLoading || error ? '' : 'hide-cursor'}`}
       onClick={togglePlay}
     >
+      {/* Modo Ambilight Dinâmico (Luz de Cinema) */}
+      {ambilight && !error && (
+        <div
+          className="movie-ambilight-glow"
+          style={{
+            background: `radial-gradient(ellipse at center, ${ambilightCor} 0%, rgba(163, 92, 240, 0.14) 48%, transparent 76%)`,
+          }}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Video Container - com tamanho máximo fixo */}
       <div className="video-container" style={brightness !== 100 ? { filter: `brightness(${brightness}%)` } : undefined}>
         <video
@@ -1434,7 +1547,16 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       {/* Camada de Legendas Automáticas (100% compatível com MP4, HLS, Fullscreen e Smart TVs) */}
       {legendaTextoAtual && !error && (
         <div className={`movie-subtitle-overlay ${showControls ? 'com-controles' : ''}`}>
-          <span className="movie-subtitle-box">{legendaTextoAtual}</span>
+          <span
+            className="movie-subtitle-box"
+            style={{
+              fontSize: `calc(clamp(15px, 2.2vw, 26px) * ${estiloLegenda.tamanho})`,
+              color: estiloLegenda.cor,
+              backgroundColor: estiloLegenda.fundo,
+            }}
+          >
+            {legendaTextoAtual}
+          </span>
         </div>
       )}
 
@@ -2496,21 +2618,80 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                     </div>
                     {legendaExt && (
                       <div className="settings-section">
-                        <label>Sincronia da legenda</label>
-                        <select
-                          value={legendaAtraso}
-                          onChange={(e) => setLegendaAtraso(Number(e.target.value))}
-                          data-focusable="true"
-                          data-nav-group="settings-menu"
-                        >
-                          {Array.from({ length: 41 }, (_, i) => (i - 20) / 4).map((seg) => (
-                            <option key={seg} value={seg}>
-                              {seg === 0 ? 'Original' : `${seg > 0 ? 'Atrasar' : 'Adiantar'} ${Math.abs(seg).toString().replace('.', ',')} s`}
-                            </option>
-                          ))}
-                        </select>
+                        <label>
+                          Sincronia da legenda ({legendaAtraso === 0 ? 'Original' : `${legendaAtraso > 0 ? '+' : ''}${legendaAtraso.toFixed(1).replace('.', ',')}s`}) · Teclas G / H
+                        </label>
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(-2)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>-2s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(-0.5)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>-0.5s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda('reset')} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(79,243,224,0.2)', color: '#4ff3e0', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>0s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(0.5)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>+0.5s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(2)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>+2s</button>
+                        </div>
+                        {legendasExt.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={trocarVersaoLegenda}
+                            style={{ marginTop: '6px', width: '100%', padding: '7px', borderRadius: '7px', background: 'rgba(163,92,240,0.22)', color: '#e9d5ff', border: '1px solid rgba(163,92,240,0.45)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                          >
+                            🔄 Fora de sincronia? Testar outra versão de legenda
+                          </button>
+                        )}
                       </div>
                     )}
+                    <div className="settings-section">
+                      <label>Tamanho da legenda</label>
+                      <select
+                        value={estiloLegenda.tamanho}
+                        onChange={(e) => setEstiloLegenda((s) => ({ ...s, tamanho: e.target.value }))}
+                        data-focusable="true"
+                        data-nav-group="settings-menu"
+                      >
+                        <option value="0.82">Pequena</option>
+                        <option value="1">Normal</option>
+                        <option value="1.25">Grande</option>
+                        <option value="1.5">Cinema (GG)</option>
+                      </select>
+                    </div>
+                    <div className="settings-section">
+                      <label>Cor &amp; Fundo da legenda</label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <select
+                          value={estiloLegenda.cor}
+                          onChange={(e) => setEstiloLegenda((s) => ({ ...s, cor: e.target.value }))}
+                          data-focusable="true"
+                          data-nav-group="settings-menu"
+                          style={{ flex: 1 }}
+                        >
+                          <option value="#ffffff">Branco</option>
+                          <option value="#fde047">Amarelo Cinema</option>
+                          <option value="#4ff3e0">Ciano CinePlay</option>
+                        </select>
+                        <select
+                          value={estiloLegenda.fundo}
+                          onChange={(e) => setEstiloLegenda((s) => ({ ...s, fundo: e.target.value }))}
+                          data-focusable="true"
+                          data-nav-group="settings-menu"
+                          style={{ flex: 1 }}
+                        >
+                          <option value="rgba(0, 0, 0, 0.72)">Translúcido</option>
+                          <option value="#000000">Sólido</option>
+                          <option value="transparent">Sem fundo</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="settings-section">
+                      <label>Modo Ambilight (Luz de Cinema)</label>
+                      <select
+                        value={ambilight ? 'on' : 'off'}
+                        onChange={(e) => setAmbilight(e.target.value === 'on')}
+                        data-focusable="true"
+                        data-nav-group="settings-menu"
+                      >
+                        <option value="on">Ligado (Dinâmico)</option>
+                        <option value="off">Desligado</option>
+                      </select>
+                    </div>
                     <div className="settings-section">
                       <label>Velocidade</label>
                       <select 

@@ -72,7 +72,22 @@ function fragmentoDe(tipo: 'f' | 's', tmdb: number): Promise<Map<number, string>
   return pronto;
 }
 
-/** As legendas do título, do melhor idioma para o pior. Vazio quando não há. */
+/** Pontua releases de legenda para priorizar cópias de streaming (WEB-DL/BluRay) e evitar CAM/TS fora de sincronia. */
+function pontuarRelease(texto: string): number {
+  const t = texto.toLowerCase();
+  let pontos = 0;
+  if (/(web[-_. ]?dl|webrip|nf|netflix|amzn|amazon|dsnp|disney|hmax|max|atvp|hulu)/i.test(t)) pontos += 40;
+  if (/(bluray|blu[-_. ]?ray|bdrip|brrip|remux)/i.test(t)) pontos += 30;
+  if (/(1080p|2160p|4k|720p)/i.test(t)) pontos += 15;
+  if (/(x264|x265|h264|h265|hevc)/i.test(t)) pontos += 5;
+  // Penaliza fortemente gravações de cinema, cortes alternativos e versões com FPS diferente
+  if (/(cam|hdcam|ts|telesync|hdts|telecine|screener|dvdscr|workprint|r5|trailer)/i.test(t)) pontos -= 100;
+  if (/(extended|unrated|director.?s|cut|remastered|imax)/i.test(t)) pontos -= 15;
+  if (/(dvdrip|hdtv|pal|25fps)/i.test(t)) pontos -= 20;
+  return pontos;
+}
+
+/** As legendas do título, do melhor idioma e melhor sincronia para o pior. Vazio quando não há. */
 export function buscarLegendas(
   tmdbId: number | undefined,
   serie: boolean,
@@ -107,13 +122,19 @@ export function buscarLegendas(
       const json = await r.json() as { subtitles?: Record<string, unknown>[] };
       const saida: LegendaOpcao[] = [];
       for (const idioma of IDIOMAS) {
-        const doIdioma = (json.subtitles ?? []).filter((s) => s.lang === idioma.codigo && s.url);
+        const doIdioma = (json.subtitles ?? [])
+          .filter((s) => s.lang === idioma.codigo && s.url)
+          .sort((a, b) => {
+            const ra = `${a.releaseGroup ?? ''} ${a.releaseFormat ?? ''} ${a.url ?? ''}`;
+            const rb = `${b.releaseGroup ?? ''} ${b.releaseFormat ?? ''} ${b.url ?? ''}`;
+            return pontuarRelease(rb) - pontuarRelease(ra);
+          });
         doIdioma.slice(0, idioma.limite).forEach((s, i) => {
           const versao = String(s.releaseGroup || s.releaseFormat || '').trim();
           saida.push({
             id: `${idioma.codigo}-${s.id ?? i}`,
             idioma: idioma.codigo,
-            rotulo: `${idioma.rotulo} · ${versao || i + 1}`,
+            rotulo: `${idioma.rotulo} · ${versao || `Versão ${i + 1}`}`,
             url: String(s.url),
           });
         });
@@ -180,6 +201,7 @@ export function carregarLegenda(opcao: LegendaOpcao): Promise<Fala[]> {
 }
 
 const IDIOMA_GUARDADO = 'legenda-idioma';
+const ATRASO_PREFIXO = 'cineplay-legenda-atraso::';
 
 /** O idioma que a pessoa escolheu da última vez; padrão 'pob' (Português Brasil); '' é "desligadas". */
 export function idiomaGuardado(): string {
@@ -193,4 +215,21 @@ export function idiomaGuardado(): string {
 
 export function guardarIdioma(codigo: string): void {
   try { localStorage.setItem(IDIOMA_GUARDADO, codigo); } catch { /* sem armazenamento: só não lembra */ }
+}
+
+export function atrasoGuardado(chaveTitulo: string): number {
+  try {
+    const v = Number(localStorage.getItem(`${ATRASO_PREFIXO}${chaveTitulo}`));
+    return Number.isFinite(v) ? v : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function guardarAtraso(chaveTitulo: string, segundosAtraso: number): void {
+  try {
+    const chave = `${ATRASO_PREFIXO}${chaveTitulo}`;
+    if (Math.abs(segundosAtraso) < 0.01) localStorage.removeItem(chave);
+    else localStorage.setItem(chave, String(Math.round(segundosAtraso * 100) / 100));
+  } catch { /* ignora */ }
 }

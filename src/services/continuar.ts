@@ -6,6 +6,7 @@
  * endereço do título no acervo, para o cartão abrir a ficha certa.
  */
 import type { ItemDestaque } from './vodService';
+import { chaveDoPerfil } from './perfis';
 
 const CHAVE = 'saimo-continuar';
 
@@ -16,9 +17,13 @@ export interface Andamento {
   quando: number;
 }
 
+function chaveAtual(): string {
+  return chaveDoPerfil(CHAVE);
+}
+
 function ler(): Andamento[] {
   try {
-    const lista = JSON.parse(localStorage.getItem(CHAVE) || '[]');
+    const lista = JSON.parse(localStorage.getItem(chaveAtual()) || '[]');
     return Array.isArray(lista) ? lista : [];
   } catch {
     return [];
@@ -31,11 +36,11 @@ export function registrar(origem: ItemDestaque, rotulo: string, tempo: number, d
   const resto = ler().filter((a) => a.origem.titulo !== origem.titulo);
   // Acabou (ou quase): sai da fileira — série fica, no próximo episódio.
   if (fracao >= 0.95 && origem.tipo === 'f') {
-    localStorage.setItem(CHAVE, JSON.stringify(resto));
+    localStorage.setItem(chaveAtual(), JSON.stringify(resto));
     return;
   }
   const novo: Andamento = { origem, rotulo, fracao: Math.min(fracao, 1), quando: Date.now() };
-  localStorage.setItem(CHAVE, JSON.stringify([novo, ...resto].slice(0, 20)));
+  localStorage.setItem(chaveAtual(), JSON.stringify([novo, ...resto].slice(0, 20)));
 }
 
 export function lista(): Andamento[] {
@@ -43,5 +48,5 @@ export function lista(): Andamento[] {
 }
 
 export function remover(titulo: string) {
-  localStorage.setItem(CHAVE, JSON.stringify(ler().filter((a) => a.origem.titulo !== titulo)));
+  localStorage.setItem(chaveAtual(), JSON.stringify(ler().filter((a) => a.origem.titulo !== titulo)));
 }

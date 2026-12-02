@@ -1904,3 +1904,19 @@
   border-color: rgba(255, 255, 255, 0.35);
   color: #fff;
 }
+
+/* Modo Ambilight Dinâmico (Luz de Cinema CinePlay) */
+.movie-ambilight-glow {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(55px) saturate(1.45);
+  transition: background 0.65s ease;
+  opacity: 0.9;
+}
+
+.movie-player .video-container {
+  position: relative;
+  z-index: 1;
+}

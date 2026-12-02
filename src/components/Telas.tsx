@@ -17,7 +17,7 @@ export interface Destaque {
   capa?: string | null;
 }
 
-export function Heroi({ item }: { item: Destaque | null }) {
+export function Heroi({ item, acoes }: { item: Destaque | null; acoes?: ReactNode }) {
   if (!item) return <div className="heroi heroi-vazio" />;
   const imagem = item.fundo || item.capa;
   return (
@@ -30,6 +30,7 @@ export function Heroi({ item }: { item: Destaque | null }) {
         )}
         <h1>{item.titulo}</h1>
         {item.sinopse && <p>{item.sinopse}</p>}
+        {acoes && <div className="heroi-acoes">{acoes}</div>}
       </div>
     </section>
   );
