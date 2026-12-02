@@ -24,7 +24,7 @@
 .ajustes-botao:hover { background: rgba(255, 255, 255, 0.15); }
 .ajustes-aviso {
   position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 950; padding: 10px 20px;
-  border-radius: 20px; font-weight: 600; background: rgba(20, 22, 38, 0.85); border: 1px solid #4ff3e0;
+  border-radius: 20px; font-weight: 600; background: rgba(20, 22, 38, 0.85); border: 1px solid #ffffff;
   backdrop-filter: blur(16px);
 }
 .ajustes-atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 20px; margin-top: 10px; }

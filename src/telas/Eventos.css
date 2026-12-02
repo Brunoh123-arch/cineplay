@@ -3,7 +3,7 @@
   border-radius: 18px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
   display: flex; flex-direction: column; gap: 14px; transition: transform 0.18s, border-color 0.18s, background 0.18s;
 }
-.ev-cartao:hover, .ev-cartao:focus-visible { transform: translateY(-3px); border-color: #4ff3e0; background: rgba(79, 243, 224, 0.08); }
+.ev-cartao:hover, .ev-cartao:focus-visible { transform: translateY(-3px); border-color: #ffffff; background: rgba(255, 255, 255, 0.08); }
 .ev-cartao.vivo { border-color: rgba(229, 72, 77, 0.55); }
 .ev-cartao header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ev-liga { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 600; color: rgba(255, 255, 255, 0.65); min-width: 0; }
@@ -19,6 +19,6 @@
 .ev-times img, .ev-sem-escudo { width: 52px; height: 52px; object-fit: contain; }
 .ev-sem-escudo { display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.1); font-weight: 800; font-size: 1.4rem; }
 .ev-times span { font-size: 0.78rem; font-weight: 600; text-align: center; line-height: 1.2; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ev-times b { font-size: 1.3rem; font-weight: 800; color: #4ff3e0; font-variant-numeric: tabular-nums; }
+.ev-times b { font-size: 1.3rem; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
 .ev-cartao footer { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.78rem; color: rgba(255, 255, 255, 0.7); }
 .ev-cartao footer img { height: 18px; max-width: 40px; object-fit: contain; }

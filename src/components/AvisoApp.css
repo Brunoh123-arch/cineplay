@@ -14,9 +14,9 @@
   margin-top: 22px;
   padding: 14px 18px;
   max-width: 640px;
-  border: 1px solid rgba(139, 92, 246, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 14px;
-  background: rgba(139, 92, 246, 0.08);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .aviso-app strong {

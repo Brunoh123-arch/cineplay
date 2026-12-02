@@ -91,7 +91,7 @@
   top: -14px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(90deg, #7c5cff, #4fe3d0);
+  background: linear-gradient(90deg, #7c5cff, #ffffff);
   color: #000;
   font-size: 0.75rem;
   font-weight: 800;
@@ -185,7 +185,7 @@
 }
 
 .plano-btn-principal {
-  background: linear-gradient(135deg, #7c5cff 0%, #4fe3d0 100%);
+  background: linear-gradient(135deg, #7c5cff 0%, #ffffff 100%);
   color: #000000;
   box-shadow: 0 8px 25px rgba(124, 92, 255, 0.4);
 }

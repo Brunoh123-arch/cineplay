@@ -91,7 +91,7 @@
 }
 
 .logo-text span {
-  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #ec4899 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -174,8 +174,8 @@
 
 .nav-link.active {
   color: #fff;
-  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+  background: linear-gradient(135deg, #ffffff 0%, #e5e5ea 100%);
+  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
 }
 
 /* ========================================
@@ -401,25 +401,25 @@
 .pin-modal-header {
   padding: 32px 24px 20px;
   text-align: center;
-  background: linear-gradient(180deg, rgba(139, 92, 246, 0.1) 0%, transparent 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, transparent 100%);
 }
 
 .pin-icon {
   width: 64px;
   height: 64px;
   margin: 0 auto 16px;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2));
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(236, 72, 153, 0.2));
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid rgba(139, 92, 246, 0.3);
+  border: 2px solid rgba(255, 255, 255, 0.3);
 }
 
 .pin-icon svg {
   width: 32px;
   height: 32px;
-  color: #8b5cf6;
+  color: #ffffff;
 }
 
 .pin-modal-header h2 {
@@ -455,9 +455,9 @@
 
 .pin-modal .pin-input:focus {
   outline: none;
-  border-color: #8b5cf6;
-  background: rgba(139, 92, 246, 0.1);
-  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.1);
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1);
 }
 
 .pin-modal .pin-input::placeholder {
@@ -476,7 +476,7 @@
 }
 
 .pin-hint svg {
-  color: #8b5cf6;
+  color: #ffffff;
 }
 
 .pin-modal-actions {
@@ -507,15 +507,15 @@
 }
 
 .pin-modal-actions .unlock-btn {
-  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  background: linear-gradient(135deg, #ffffff, #ec4899);
   border: none;
   color: #fff;
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+  box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
 }
 
 .pin-modal-actions .unlock-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+  box-shadow: 0 6px 20px rgba(255, 255, 255, 0.4);
 }
 
 .pin-modal-actions .unlock-btn:disabled {
@@ -530,7 +530,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 14px;
-  background: linear-gradient(135deg, #8B5CF6, #EC4899);
+  background: linear-gradient(135deg, #ffffff, #EC4899);
   border: none;
   border-radius: 10px;
   color: #fff;

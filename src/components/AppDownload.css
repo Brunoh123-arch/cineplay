@@ -28,7 +28,7 @@
   width: 560px;
   height: 560px;
   max-width: 90vw;
-  background: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #EC4899 100%);
   top: -220px;
   right: -140px;
 }
@@ -37,7 +37,7 @@
   width: 480px;
   height: 480px;
   max-width: 90vw;
-  background: linear-gradient(135deg, #06B6D4 0%, #8B5CF6 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
   bottom: -200px;
   left: -160px;
 }
@@ -97,7 +97,7 @@
 }
 
 .download-hero h1 span {
-  background: linear-gradient(135deg, #8B5CF6, #EC4899);
+  background: linear-gradient(135deg, #ffffff, #EC4899);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -162,8 +162,8 @@
 }
 
 .download-tab.active {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(236, 72, 153, 0.16));
-  border-color: rgba(139, 92, 246, 0.7);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(236, 72, 153, 0.16));
+  border-color: rgba(255, 255, 255, 0.7);
   color: #fff;
 }
 
@@ -186,7 +186,7 @@
   white-space: nowrap;
   padding: 2px 10px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #8B5CF6, #EC4899);
+  background: linear-gradient(135deg, #ffffff, #EC4899);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 700;
@@ -216,7 +216,7 @@
   display: grid;
   place-items: center;
   border-radius: 14px;
-  background: linear-gradient(135deg, #8B5CF6, #EC4899);
+  background: linear-gradient(135deg, #ffffff, #EC4899);
   color: #fff;
 }
 
@@ -243,7 +243,7 @@
   width: 100%;
   padding: 16px 20px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #8B5CF6, #EC4899);
+  background: linear-gradient(135deg, #ffffff, #EC4899);
   color: #fff;
   font-size: 1.1rem;
   font-weight: 700;
@@ -322,7 +322,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(139, 92, 246, 0.2);
+  background: rgba(255, 255, 255, 0.2);
   color: #c4b5fd;
   font-size: 0.8rem;
   font-weight: 700;
@@ -402,12 +402,12 @@ button.download-button:disabled {
 }
 
 /* iPhone: em breve */
-.download-embreve { margin: 8px 0 4px; padding: 22px 24px; border-radius: 18px; border: 1px solid rgba(79, 227, 208, 0.35);
-  background: linear-gradient(135deg, rgba(79, 227, 208, 0.12), rgba(124, 92, 255, 0.12)); }
+.download-embreve { margin: 8px 0 4px; padding: 22px 24px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(124, 92, 255, 0.12)); }
 .download-embreve p { margin: 10px 0 0; color: #c7d2e0; line-height: 1.55; }
 .download-embreve .download-embreve-dica { color: #8fa0b4; font-size: 0.92em; }
 .download-embreve-selo { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px;
-  background: rgba(79, 227, 208, 0.16); color: #4fe3d0; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.82rem; }
-.download-embreve-selo i { width: 9px; height: 9px; border-radius: 50%; background: #4fe3d0; box-shadow: 0 0 0 0 rgba(79, 227, 208, 0.7); animation: embreve-pulso 1.8s ease-out infinite; }
-@keyframes embreve-pulso { 0% { box-shadow: 0 0 0 0 rgba(79, 227, 208, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(79, 227, 208, 0); } 100% { box-shadow: 0 0 0 0 rgba(79, 227, 208, 0); } }
+  background: rgba(255, 255, 255, 0.16); color: #ffffff; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.82rem; }
+.download-embreve-selo i { width: 9px; height: 9px; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); animation: embreve-pulso 1.8s ease-out infinite; }
+@keyframes embreve-pulso { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7); } 70% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); } }
 @media (prefers-reduced-motion: reduce) { .download-embreve-selo i { animation: none; } }
