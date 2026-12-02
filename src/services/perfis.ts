@@ -20,19 +20,19 @@ const CHAVE_ESCOLHIDO_SESSAO = 'cineplay-perfil-escolhido-sessao';
 const EVENTO = 'cineplay-perfil-mudou';
 
 export const CORES_AVATAR = [
-  'linear-gradient(135deg, #4ff3e0, #0ea5e9)',
-  'linear-gradient(135deg, #a35cf0, #ec4899)',
-  'linear-gradient(135deg, #f59e0b, #ef4444)',
-  'linear-gradient(135deg, #10b981, #06b6d4)',
-  'linear-gradient(135deg, #6366f1, #8b5cf6)',
-  'linear-gradient(135deg, #f43f5e, #fb923c)',
+  '#2c2c34',
+  '#0a84ff',
+  '#3a3a44',
+  '#5e5ce6',
+  '#30d158',
+  '#636366',
 ];
 
-export const EMOJIS_AVATAR = ['🎬', '🍿', '🚀', '👾', '🦊', '🦁', '🐼', '⚡', '🌟', '🎮'];
+export const EMOJIS_AVATAR = ['P', 'K', 'C', 'M', 'A', 'L', 'G', 'R'];
 
 const PERFIS_PADRAO: Perfil[] = [
-  { id: 'principal', nome: 'Principal', cor: CORES_AVATAR[0], emoji: '🎬', kids: false },
-  { id: 'kids', nome: 'Kids', cor: CORES_AVATAR[2], emoji: '🦁', kids: true },
+  { id: 'principal', nome: 'Principal', cor: CORES_AVATAR[0], emoji: 'P', kids: false },
+  { id: 'kids', nome: 'Kids', cor: CORES_AVATAR[1], emoji: 'K', kids: true },
 ];
 
 let cachePerfis: Perfil[] | null = null;

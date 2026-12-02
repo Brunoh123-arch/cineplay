@@ -18,12 +18,12 @@ interface EscolhaMood {
   aoVivo?: CanalNoAr;
 }
 
-const CLIMAS: { id: Clima; icone: string; rotulo: string }[] = [
-  { id: 'surpresa', icone: '🎲', rotulo: 'Me Surpreenda' },
-  { id: 'filme', icone: '🎬', rotulo: 'Noite de Filme' },
-  { id: 'serie', icone: '📺', rotulo: 'Maratonar Série' },
-  { id: 'anime', icone: '⚡', rotulo: 'Animes & Doramas' },
-  { id: 'aovivo', icone: '📡', rotulo: 'Zapear Ao Vivo' },
+const CLIMAS: { id: Clima; rotulo: string }[] = [
+  { id: 'surpresa', rotulo: 'Me Surpreenda' },
+  { id: 'filme', rotulo: 'Filmes' },
+  { id: 'serie', rotulo: 'Séries' },
+  { id: 'anime', rotulo: 'Animes & Doramas' },
+  { id: 'aovivo', rotulo: 'Ao Vivo Agora' },
 ];
 
 export function CineMood({
@@ -71,12 +71,11 @@ export function CineMood({
   if (!itensVod.length && !canaisNoAr.length) return null;
 
   return (
-    <section className="cinemood" aria-label="CineMood — Descubra o que assistir agora">
+    <section className="cinemood" aria-label="Escolha rápida">
       <div className="cinemood-barra">
         <div className="cinemood-cabeca">
-          <span className="cinemood-badge">CINEMOOD</span>
-          <strong>Sem tempo de procurar? Escolha o clima:</strong>
-          {modoKids && <span className="cinemood-kids">🦁 Modo Kids ativo</span>}
+          <strong>Escolha rápida</strong>
+          {modoKids && <span className="cinemood-kids">Modo Kids</span>}
         </div>
         <div className="cinemood-botoes">
           {CLIMAS.map((c) => {
@@ -89,8 +88,7 @@ export function CineMood({
                 className={`cinemood-pill ${escolha?.clima === c.id ? 'on' : ''}`}
                 onClick={() => sortear(c.id)}
               >
-                <span aria-hidden="true">{c.icone}</span>
-                <span>{c.rotulo}</span>
+                {c.rotulo}
               </button>
             );
           })}
@@ -112,16 +110,15 @@ export function CineMood({
               {escolha.vod.ano ? ` · ${escolha.vod.ano}` : ''}
             </span>
             <h3>{escolha.vod.titulo}</h3>
-            <p>Escolhido sob medida para você começar agora mesmo no CinePlay.</p>
             <div className="cinemood-acoes">
               <button type="button" className="heroi-btn-play" onClick={() => aoAbrirVod(escolha.vod!)}>
-                ▶ Assistir agora
+                Assistir
               </button>
               <button type="button" className="heroi-btn-sec" onClick={() => sortear(escolha.clima)}>
-                🔄 Sortear outro
+                Outro
               </button>
-              <button type="button" className="cinemood-fechar" onClick={() => setEscolha(null)} aria-label="Fechar sugestão">
-                ✕
+              <button type="button" className="cinemood-fechar" onClick={() => setEscolha(null)} aria-label="Fechar">
+                ×
               </button>
             </div>
           </div>
@@ -138,18 +135,18 @@ export function CineMood({
             )}
           </div>
           <div className="cinemood-info">
-            <span className="cinemood-tag vivo">● AO VIVO AGORA</span>
+            <span className="cinemood-tag vivo">AO VIVO</span>
             <h3>{escolha.aoVivo.canal.name}</h3>
-            <p>Passando agora: <b>{escolha.aoVivo.titulo}</b></p>
+            <p>{escolha.aoVivo.titulo}</p>
             <div className="cinemood-acoes">
               <button type="button" className="heroi-btn-play" onClick={() => aoAbrirCanal(escolha.aoVivo!.canal)}>
-                ▶ Sintonizar canal
+                Assistir canal
               </button>
               <button type="button" className="heroi-btn-sec" onClick={() => sortear('aovivo')}>
-                🔄 Próximo canal
+                Próximo canal
               </button>
-              <button type="button" className="cinemood-fechar" onClick={() => setEscolha(null)} aria-label="Fechar sugestão">
-                ✕
+              <button type="button" className="cinemood-fechar" onClick={() => setEscolha(null)} aria-label="Fechar">
+                ×
               </button>
             </div>
           </div>

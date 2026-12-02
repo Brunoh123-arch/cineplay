@@ -189,11 +189,11 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
   const legendaAtrasoRef = useRef(0);
   const legendaTextoRef = useRef<string | null>(null);
 
-  // Modo Ambilight Dinâmico (Luz de Cinema) + Estúdio de Legendas CinePlay
+  // Modo Ambilight Dinâmico (desligado por padrão para manter fundo preto puro de cinema)
   const [ambilight, setAmbilight] = useState<boolean>(() => {
-    try { return localStorage.getItem('cineplay-ambilight') !== '0'; } catch { return true; }
+    try { return localStorage.getItem('cineplay-ambilight') === '1'; } catch { return false; }
   });
-  const [ambilightCor, setAmbilightCor] = useState<string>('rgba(79, 243, 224, 0.24)');
+  const [ambilightCor, setAmbilightCor] = useState<string>('rgba(255, 255, 255, 0.08)');
   const [estiloLegenda, setEstiloLegenda] = useState<{ tamanho: string; cor: string; fundo: string }>(() => {
     try {
       const salvo = JSON.parse(localStorage.getItem('cineplay-legenda-estilo') || 'null');
@@ -1521,12 +1521,12 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       className={`movie-player ${isFullscreen ? 'fullscreen' : ''} ${showControls || isLoading || error ? '' : 'hide-cursor'}`}
       onClick={togglePlay}
     >
-      {/* Modo Ambilight Dinâmico (Luz de Cinema) */}
+      {/* Modo Ambilight Dinâmico (opcional) */}
       {ambilight && !error && (
         <div
           className="movie-ambilight-glow"
           style={{
-            background: `radial-gradient(ellipse at center, ${ambilightCor} 0%, rgba(163, 92, 240, 0.14) 48%, transparent 76%)`,
+            background: `radial-gradient(ellipse at center, ${ambilightCor} 0%, transparent 72%)`,
           }}
           aria-hidden="true"
         />
@@ -2622,19 +2622,19 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                           Sincronia da legenda ({legendaAtraso === 0 ? 'Original' : `${legendaAtraso > 0 ? '+' : ''}${legendaAtraso.toFixed(1).replace('.', ',')}s`}) · Teclas G / H
                         </label>
                         <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => ajustarAtrasoLegenda(-2)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>-2s</button>
-                          <button type="button" onClick={() => ajustarAtrasoLegenda(-0.5)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>-0.5s</button>
-                          <button type="button" onClick={() => ajustarAtrasoLegenda('reset')} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(79,243,224,0.2)', color: '#4ff3e0', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>0s</button>
-                          <button type="button" onClick={() => ajustarAtrasoLegenda(0.5)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>+0.5s</button>
-                          <button type="button" onClick={() => ajustarAtrasoLegenda(2)} style={{ flex: 1, padding: '6px', borderRadius: '6px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>+2s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(-2)} style={{ flex: 1, padding: '6px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>-2s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(-0.5)} style={{ flex: 1, padding: '6px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>-0.5s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda('reset')} style={{ flex: 1, padding: '6px', borderRadius: '8px', background: '#ffffff', color: '#0a0a0c', border: 'none', cursor: 'pointer', fontSize: '12px', fontWeight: 700 }}>0s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(0.5)} style={{ flex: 1, padding: '6px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>+0.5s</button>
+                          <button type="button" onClick={() => ajustarAtrasoLegenda(2)} style={{ flex: 1, padding: '6px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: '12px' }}>+2s</button>
                         </div>
                         {legendasExt.length > 1 && (
                           <button
                             type="button"
                             onClick={trocarVersaoLegenda}
-                            style={{ marginTop: '6px', width: '100%', padding: '7px', borderRadius: '7px', background: 'rgba(163,92,240,0.22)', color: '#e9d5ff', border: '1px solid rgba(163,92,240,0.45)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                            style={{ marginTop: '6px', width: '100%', padding: '8px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: '#ffffff', border: '1px solid rgba(255,255,255,0.16)', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
                           >
-                            🔄 Fora de sincronia? Testar outra versão de legenda
+                            Testar outra versão de legenda
                           </button>
                         )}
                       </div>

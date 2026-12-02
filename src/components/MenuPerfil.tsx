@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   CORES_AVATAR,
-  EMOJIS_AVATAR,
   criarPerfil,
   removerPerfil,
   selecionarPerfil,
@@ -20,7 +19,6 @@ export function MenuPerfil() {
   const [nome, setNome] = useState('');
   const [kids, setKids] = useState(false);
   const [corIdx, setCorIdx] = useState(0);
-  const [emojiIdx, setEmojiIdx] = useState(0);
   const caixaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,7 +53,7 @@ export function MenuPerfil() {
   const salvarNovo = () => {
     const limpo = nome.trim();
     if (!limpo) return;
-    const criado = criarPerfil(limpo, kids, CORES_AVATAR[corIdx], EMOJIS_AVATAR[emojiIdx]);
+    const criado = criarPerfil(limpo, kids, CORES_AVATAR[corIdx], limpo.charAt(0).toUpperCase());
     selecionarPerfil(criado.id);
     if (criado.kids && isAdultUnlocked) lockAdult();
     setNome('');
@@ -78,7 +76,7 @@ export function MenuPerfil() {
         aria-expanded={aberto}
       >
         <span className="menu-perfil-avatar" style={{ background: ativo.cor }} aria-hidden="true">
-          {ativo.emoji}
+          {ativo.nome.charAt(0).toUpperCase()}
         </span>
         {ativo.kids && <span className="menu-perfil-kids-tag">KIDS</span>}
       </button>
@@ -103,7 +101,7 @@ export function MenuPerfil() {
                         onClick={() => trocar(p.id, p.kids)}
                       >
                         <span className="menu-perfil-avatar sm" style={{ background: p.cor }}>
-                          {p.emoji}
+                          {p.nome.charAt(0).toUpperCase()}
                         </span>
                         <span className="menu-perfil-info">
                           <b>{p.nome}</b>
@@ -133,7 +131,6 @@ export function MenuPerfil() {
                   className="menu-perfil-novo-btn"
                   onClick={() => {
                     setCorIdx(perfis.length % CORES_AVATAR.length);
-                    setEmojiIdx(perfis.length % EMOJIS_AVATAR.length);
                     setCriando(true);
                   }}
                 >
@@ -145,7 +142,7 @@ export function MenuPerfil() {
             <div className="menu-perfil-form">
               <div className="menu-perfil-preview">
                 <span className="menu-perfil-avatar lg" style={{ background: CORES_AVATAR[corIdx] }}>
-                  {EMOJIS_AVATAR[emojiIdx]}
+                  {(nome.trim().charAt(0) || 'P').toUpperCase()}
                 </span>
                 <input
                   type="text"
@@ -168,19 +165,6 @@ export function MenuPerfil() {
                     onClick={() => setCorIdx(idx)}
                     aria-label={`Cor ${idx + 1}`}
                   />
-                ))}
-              </div>
-
-              <div className="menu-perfil-opcoes emojis">
-                {EMOJIS_AVATAR.map((em, idx) => (
-                  <button
-                    key={em}
-                    type="button"
-                    className={`menu-perfil-emoji ${idx === emojiIdx ? 'on' : ''}`}
-                    onClick={() => setEmojiIdx(idx)}
-                  >
-                    {em}
-                  </button>
                 ))}
               </div>
 

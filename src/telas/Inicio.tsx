@@ -138,18 +138,18 @@ export function Inicio() {
         acoes={itemHeroi ? (
           <>
             <button type="button" className="heroi-btn-play" onClick={() => abrirVod(itemHeroi)}>
-              ▶ Assistir agora
+              Assistir
             </button>
             <button
               type="button"
               className={`heroi-btn-sec ${heroiNosFav ? 'ativo' : ''}`}
               onClick={() => alternarVodFav(itemHeroi)}
             >
-              {heroiNosFav ? '✓ Na minha lista' : '+ Minha lista'}
+              {heroiNosFav ? 'Na minha lista' : '+ Minha lista'}
             </button>
             {todosVod.length > 1 && (
               <button type="button" className="heroi-btn-sec" onClick={sortearDestaque} title="Trocar destaque">
-                🎲 Outro destaque
+                Outro destaque
               </button>
             )}
           </>
@@ -239,7 +239,7 @@ export function Inicio() {
       )}
 
       {filas.map((fila, idxFila) => (
-        <Fileira key={fila.titulo} titulo={idxFila === 0 ? `🔥 Em Alta no CinePlay · ${fila.titulo}` : fila.titulo} aoVerTodos={() => navigate('/movies')} rotuloVerTodos="Abrir On Demand">
+        <Fileira key={fila.titulo} titulo={idxFila === 0 ? `Em Alta · ${fila.titulo}` : fila.titulo} aoVerTodos={() => navigate('/movies')} rotuloVerTodos="Abrir On Demand">
           {fila.itens.map((i, idxItem) => (
             <CartaoCapa
               key={`${i.tipo}${i.titulo}${i.ano}`}

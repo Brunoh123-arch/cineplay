@@ -1955,9 +1955,8 @@
 }
 
 .movie-player .progress-played {
-  background: linear-gradient(90deg, #ffffff 0%, #4ff3e0 100%);
+  background: #ffffff;
   border-radius: 999px;
-  box-shadow: 0 0 12px rgba(79, 243, 224, 0.55);
 }
 
 .movie-player .progress-thumb {
