@@ -738,23 +738,21 @@ function App() {
     const syncUpscaling = () => {
       try {
         const raw = localStorage.getItem('saimo-upscaling');
-        const val = raw ? JSON.parse(raw) : 'off';
-        document.documentElement.dataset.upscaling = (val === 'hd' || val === '4k') ? val : 'off';
+        const val = raw ? JSON.parse(raw) : '4k';
+        document.documentElement.dataset.upscaling = (val === 'hd' || val === '4k' || val === 'off') ? val : '4k';
       } catch {
-        document.documentElement.dataset.upscaling = 'off';
+        document.documentElement.dataset.upscaling = '4k';
       }
     };
     syncUpscaling();
     window.addEventListener('saimo-upscaling-mudou', syncUpscaling);
 
-    // Vídeo que já tem a resolução do alvo não recebe o filtro de nitidez (data-nativo="1").
-    // Alvo: a altura real da tela no modo 4K; até 1080 no modo HD.
+    // Vídeo que já chega em 4K real (>= 2160p) dispensa o filtro; em HD/FHD aplica Super Resolução.
     const marcarNativo = (alvo: EventTarget | null) => {
       const video = alvo as HTMLVideoElement | null;
       if (!video || video.tagName !== 'VIDEO' || !video.videoHeight) return;
       const modo = document.documentElement.dataset.upscaling;
-      const tela = Math.round(Math.min(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1));
-      const meta = modo === '4k' ? tela : Math.min(1080, tela);
+      const meta = modo === '4k' ? 2160 : 1080;
       if (video.videoHeight >= meta) video.dataset.nativo = '1';
       else delete video.dataset.nativo;
     };

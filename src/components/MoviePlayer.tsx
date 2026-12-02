@@ -140,16 +140,17 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
     return saved ? parseInt(saved) : 10;
   });
   const [brightness, setBrightness] = useState(100);
-  const [upscaling, setUpscaling] = useLocalStorage<ModoUpscaling>(CHAVE_UPSCALING, 'off');
+  const [audioBoost, setAudioBoost] = useState<number>(() => audioInteligenteService.obterBoost());
+  const [upscaling, setUpscaling] = useLocalStorage<ModoUpscaling>(CHAVE_UPSCALING, '4k');
 
   useEffect(() => {
     const sync = () => {
       try {
         const raw = localStorage.getItem(CHAVE_UPSCALING);
-        const val = raw ? JSON.parse(raw) : 'off';
-        setUpscaling((val === 'hd' || val === '4k') ? val : 'off');
+        const val = raw ? JSON.parse(raw) : '4k';
+        setUpscaling((val === 'hd' || val === '4k' || val === 'off') ? val : '4k');
       } catch {
-        setUpscaling('off');
+        setUpscaling('4k');
       }
     };
     window.addEventListener('saimo-upscaling-mudou', sync);
@@ -528,6 +529,9 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
         lowLatencyMode: true,
         fLoader: criarCarregadorDireto(),
         capLevelToPlayerSize: false,
+        capLevelOnFPSDrop: false,
+        abrEwmaDefaultEstimate: 25_000_000,
+        minAutoBitrate: 4_000_000,
       });
       hlsDaVez = hls;
       hlsRef.current = hls;
@@ -2751,6 +2755,26 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                         <option value="off">Desligado</option>
                         <option value="hd">Nitidez HD (720p → Full HD)</option>
                         <option value="4k">Super Resolução Ultra (Full HD → 4K)</option>
+                      </select>
+                    </div>
+                    <div className="settings-section">
+                      <label>Amplificador de Áudio ({Math.round(audioBoost * 100)}%)</label>
+                      <select
+                        value={audioBoost}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setAudioBoost(v);
+                          audioInteligenteService.definirBoost(v);
+                          audioInteligenteService.conectar(videoRef.current);
+                        }}
+                        data-focusable="true"
+                        data-nav-group="settings-menu"
+                      >
+                        <option value="1">100% (Original)</option>
+                        <option value="1.5">150% (Mais alto)</option>
+                        <option value="2">200% (Cinema — Padrão)</option>
+                        <option value="2.5">250% (Alto)</option>
+                        <option value="3">300% (Máximo)</option>
                       </select>
                     </div>
                     <div className="settings-section">

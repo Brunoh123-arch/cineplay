@@ -540,6 +540,9 @@ export const VideoPlayer = memo(function VideoPlayer({
       const hlsConfig = zeroDelayService.obterConfigHls(modoZeroDelayRef.current);
       const hls = new Hls({
         enableWorker: true,
+        capLevelToPlayerSize: false,
+        capLevelOnFPSDrop: false,
+        abrEwmaDefaultEstimate: 25_000_000,
         ...hlsConfig,
         // Pela origem, quem monta o endereço do segmento é o hls.js, e alguns
         // canais guardam os segmentos noutra pasta. Passando pelo proxy a

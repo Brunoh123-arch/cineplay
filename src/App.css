@@ -548,6 +548,6 @@ html[data-upscaling="4k"] video.movie-video:not([data-nativo="1"]),
 html[data-upscaling="4k"] .movie-video:not([data-nativo="1"]),
 html[data-upscaling="4k"] :fullscreen video:not([data-nativo="1"]),
 html[data-upscaling="4k"] video:fullscreen:not([data-nativo="1"]) {
-  filter: url(#saimo-upscale-4k) contrast(1.04) saturate(1.05);
+  filter: url(#saimo-upscale-4k) contrast(1.06) saturate(1.06);
 }
 

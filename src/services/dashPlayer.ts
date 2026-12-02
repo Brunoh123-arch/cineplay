@@ -18,6 +18,8 @@ type ShakaPlayer = {
   load: (url: string) => Promise<void>;
   destroy: () => Promise<void>;
   addEventListener: (type: string, listener: (event: any) => void) => void;
+  getVariantTracks?: () => Array<{ id: number; height?: number; width?: number; bandwidth?: number; videoBandwidth?: number }>;
+  selectVariantTrack?: (track: any, clearBuffer?: boolean) => void;
 };
 
 let shakaModule: any = null;
@@ -64,7 +66,14 @@ export async function playDash(
   const player: ShakaPlayer = new shaka.Player();
   await player.attach(video);
 
-  const shakaConfig: Record<string, unknown> = {};
+  const shakaConfig: Record<string, unknown> = {
+    abr: {
+      enabled: true,
+      defaultBandwidthEstimate: 25_000_000,
+      switchInterval: 2,
+      bandwidthUpgradeTarget: 0.7,
+    },
+  };
 
   if (source.keyId && source.key) {
     // Chave local: o ClearKey do W3C dispensa servidor de licença, e é assim que
@@ -77,15 +86,28 @@ export async function playDash(
     Object.assign(shakaConfig, zeroConfig);
   }
 
-  if (Object.keys(shakaConfig).length > 0) {
-    player.configure(shakaConfig);
-  }
+  player.configure(shakaConfig);
 
   player.addEventListener('error', (event: any) => {
     onFatal(`Erro DASH ${event?.detail?.code ?? ''}`.trim());
   });
 
   await player.load(url);
+
+  // Seleciona imediatamente a variante de maior resolução e bitrate (FHD/4K)
+  try {
+    const tracks = player.getVariantTracks?.() ?? [];
+    if (tracks.length > 1 && player.selectVariantTrack) {
+      const melhor = tracks.reduce((a, b) => {
+        const ha = a.height ?? 0;
+        const hb = b.height ?? 0;
+        if (hb !== ha) return hb > ha ? b : a;
+        return (b.bandwidth ?? 0) > (a.bandwidth ?? 0) ? b : a;
+      });
+      player.configure({ abr: { enabled: false } });
+      player.selectVariantTrack(melhor, false);
+    }
+  } catch { /* mantém ABR em alta banda */ }
 
   return {
     destroy: () => {
