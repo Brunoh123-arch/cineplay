@@ -1605,7 +1605,8 @@
     height: 17px;
   }
   .volume-control-mac .volume-slider-mac {
-    display: none;
+    width: 68px;
+    display: block;
   }
   .video-player-container:not(.theater-mode):not(:fullscreen) .cartao-container-pos {
     display: none;

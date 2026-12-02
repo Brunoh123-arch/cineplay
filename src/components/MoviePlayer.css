@@ -436,22 +436,25 @@
 .volume-control {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .volume-slider {
-  width: 0;
-  opacity: 0;
-  transition: width 0.2s, opacity 0.2s;
+  width: 88px;
+  opacity: 1;
   -webkit-appearance: none;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 2px;
+  appearance: none;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
   cursor: pointer;
+  touch-action: none;
+  flex-shrink: 0;
 }
 
 .volume-control:hover .volume-slider {
-  width: 80px;
+  width: 88px;
   opacity: 1;
 }
 
@@ -556,8 +559,10 @@
 
 
 
+  .volume-slider,
   .volume-control:hover .volume-slider {
-    width: 60px;
+    width: 68px;
+    opacity: 1;
   }
 
   .time-display {

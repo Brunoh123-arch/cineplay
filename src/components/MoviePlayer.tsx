@@ -2325,17 +2325,37 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
               </button>
 
               {/* Volume */}
-              <div className="volume-control">
-                <button 
-                  className="control-btn" 
-                  onClick={() => setIsMuted(m => !m)} 
-                  title="Mudo (M)"
+              <div
+                className="volume-control"
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className="control-btn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isMuted || volume === 0) {
+                      const alvo = volume > 0 ? volume : 1;
+                      setVolume(alvo);
+                      setIsMuted(false);
+                      if (videoRef.current) {
+                        videoRef.current.volume = alvo;
+                        videoRef.current.muted = false;
+                        audioInteligenteService.conectar(videoRef.current);
+                      }
+                    } else {
+                      setIsMuted(true);
+                      if (videoRef.current) videoRef.current.muted = true;
+                    }
+                  }}
+                  title={isMuted || volume === 0 ? 'Ativar som (M)' : 'Mudo (M)'}
                   data-focusable="true"
                   data-nav-group="player-controls"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      setIsMuted(m => !m);
+                      setIsMuted((m) => !m);
                     }
                   }}
                 >
@@ -2355,13 +2375,27 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                   type="range"
                   min="0"
                   max="1"
-                  step="0.05"
+                  step="0.01"
                   value={isMuted ? 0 : volume}
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
                   onChange={(e) => {
-                    setVolume(parseFloat(e.target.value));
-                    setIsMuted(false);
+                    e.stopPropagation();
+                    const v = parseFloat(e.target.value);
+                    setVolume(v);
+                    setIsMuted(v === 0);
+                    if (videoRef.current) {
+                      videoRef.current.volume = v;
+                      videoRef.current.muted = v === 0;
+                      if (v > 0) audioInteligenteService.conectar(videoRef.current);
+                    }
+                  }}
+                  style={{
+                    background: `linear-gradient(to right, #ffffff ${(isMuted ? 0 : volume) * 100}%, rgba(255, 255, 255, 0.25) ${(isMuted ? 0 : volume) * 100}%)`,
                   }}
                   className="volume-slider"
+                  aria-label="Volume"
+                  title={`Volume: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
                   data-focusable="true"
                   data-nav-group="player-controls"
                 />

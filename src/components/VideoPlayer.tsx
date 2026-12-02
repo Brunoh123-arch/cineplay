@@ -1330,11 +1330,31 @@ export const VideoPlayer = memo(function VideoPlayer({
               )}
 
               {/* Controle de Volume */}
-              <div className="volume-control-mac">
+              <div
+                className="volume-control-mac"
+                onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
+              >
                 <button
+                  type="button"
                   className="control-btn-icon"
-                  onClick={() => { resetControlsTimeout(); toggleMute(); }}
-                  title={isMuted ? 'Ativar som (M)' : 'Mudo (M)'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    resetControlsTimeout();
+                    if (isMuted || volume === 0) {
+                      const alvo = volume > 0 ? volume : 1;
+                      setVolume(alvo);
+                      setIsMuted(false);
+                      if (videoRef.current) {
+                        videoRef.current.volume = alvo;
+                        videoRef.current.muted = false;
+                        audioInteligenteService.conectar(videoRef.current);
+                      }
+                    } else {
+                      toggleMute();
+                    }
+                  }}
+                  title={isMuted || volume === 0 ? 'Ativar som (M)' : 'Mudo (M)'}
                   data-focusable="true"
                 >
                   {isMuted || volume === 0 ? (
@@ -1353,9 +1373,25 @@ export const VideoPlayer = memo(function VideoPlayer({
                   max="1"
                   step="0.01"
                   value={isMuted ? 0 : volume}
-                  onChange={(e) => { resetControlsTimeout(); handleVolumeChange(e); }}
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    resetControlsTimeout();
+                    const v = parseFloat(e.target.value);
+                    handleVolumeChange(e);
+                    if (videoRef.current) {
+                      videoRef.current.volume = v;
+                      videoRef.current.muted = forceMuted || v === 0;
+                      if (v > 0) audioInteligenteService.conectar(videoRef.current);
+                    }
+                  }}
+                  style={{
+                    background: `linear-gradient(to right, #ffffff ${(isMuted ? 0 : volume) * 100}%, rgba(255, 255, 255, 0.25) ${(isMuted ? 0 : volume) * 100}%)`,
+                  }}
                   className="volume-slider-mac"
-                  title={`Volume: ${Math.round(volume * 100)}%`}
+                  aria-label="Volume"
+                  title={`Volume: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
                 />
               </div>
 
