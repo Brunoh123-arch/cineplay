@@ -12,11 +12,11 @@
   gap: 12px;
   padding: 0 10px 0 12px;
   border-radius: 26px;
-  background: rgba(20, 22, 38, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  background: rgba(24, 24, 28, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -39,7 +39,7 @@
 }
 .barra-logo:hover { background: rgba(255, 255, 255, 0.08); }
 .barra-logo svg { width: 26px; height: 26px; }
-.barra-logo b { color: #4ff3e0; font-weight: 800; margin-left: 1px; }
+.barra-logo b { color: #ffffff; font-weight: 800; margin-left: 1px; }
 .barra-logo .adult-badge {
   font-style: normal; font-size: 0.65rem; font-weight: 800; color: #fff;
   background: #e5484d; padding: 1px 6px; border-radius: 8px;
@@ -74,34 +74,22 @@
 .barra-abas button:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
 .barra-abas button.on { color: #fff; background: transparent; }
 
-/* Destaque para a aba Baixar app (mesma identidade elegante com toque ciano) */
+/* Aba Baixar app — sóbria e limpa */
 .barra-abas button.destacada {
-  color: #4ff3e0;
+  color: rgba(255, 255, 255, 0.9);
 }
 .barra-abas button.destacada svg {
-  color: #4ff3e0;
-  filter: drop-shadow(0 0 5px rgba(79, 243, 224, 0.45));
+  color: rgba(255, 255, 255, 0.9);
 }
 .barra-abas button.destacada:hover {
   color: #fff;
-  background: rgba(79, 243, 224, 0.1);
+  background: rgba(255, 255, 255, 0.08);
 }
 .barra-abas button.destacada.on {
   color: #fff;
 }
 .barra-aba-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #4ff3e0;
-  box-shadow: 0 0 6px #4ff3e0;
-  margin-left: 1px;
-  flex-shrink: 0;
-  animation: barraDotPulse 2.4s ease-in-out infinite;
-}
-@keyframes barraDotPulse {
-  0%, 100% { transform: scale(1); opacity: 0.85; }
-  50% { transform: scale(1.35); opacity: 1; }
+  display: none;
 }
 
 .barra-capsula {
@@ -111,10 +99,9 @@
   height: 34px;
   z-index: 0;
   border-radius: 18px;
-  background: linear-gradient(135deg, rgba(79, 243, 224, 0.28), rgba(163, 92, 240, 0.34));
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 2px 14px rgba(79, 243, 224, 0.18);
-  transition: transform 0.28s cubic-bezier(0.3, 1.2, 0.4, 1), width 0.28s cubic-bezier(0.3, 1.2, 0.4, 1);
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), width 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .barra-direita { display: flex; align-items: center; gap: 6px; }
@@ -135,7 +122,7 @@
 }
 .barra-engrenagem svg { width: 18px; height: 18px; }
 .barra-engrenagem:hover { background: rgba(255, 255, 255, 0.1); color: #fff; transform: rotate(40deg); }
-.barra-engrenagem.on { color: #4ff3e0; }
+.barra-engrenagem.on { color: #ffffff; }
 .barra-relogio {
   font-variant-numeric: tabular-nums;
   font-size: 0.86rem;

@@ -216,13 +216,8 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
       >
         <button className="barra-logo" onClick={aoClicarLogo} aria-label="CinePlay — início">
           <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="barraLogoGrad" x1="5" y1="5" x2="27" y2="24" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#4ff3e0" /><stop offset="1" stopColor="#a35cf0" />
-              </linearGradient>
-            </defs>
-            <path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8Z" fill="url(#barraLogoGrad)" />
-            <path d="M12 12l9 4-9 4V12Z" fill="#fff" />
+            <path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8Z" fill="#ffffff" />
+            <path d="M12 12l9 4-9 4V12Z" fill="#0a0a0c" />
           </svg>
           <span>Cine<b>Play</b></span>
           {isAdultUnlocked && <em className="adult-badge">+18</em>}
