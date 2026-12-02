@@ -1540,7 +1540,6 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
           className={`movie-video aspect-${aspectRatio}`}
           playsInline
           autoPlay
-          onClick={(e) => e.stopPropagation()}
         />
       </div>
 

@@ -1916,9 +1916,8 @@
   opacity: 0.9;
 }
 
-.movie-player .video-container {
-  position: relative;
-  z-index: 1;
+.movie-player .player-controls {
+  z-index: 20;
 }
 
 /* ==========================================================================
