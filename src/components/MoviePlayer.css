@@ -101,7 +101,7 @@
   width: 48px;
   height: 48px;
   border: 3px solid rgba(255, 255, 255, 0.2);
-  border-top-color: #8b5cf6;
+  border-top-color: #ffffff;
   border-radius: 50%;
   animation: spin 1s linear infinite;
   margin-bottom: 16px;
@@ -145,7 +145,7 @@
 
 .error-actions button {
   padding: 12px 24px;
-  background: #8b5cf6;
+  background: #ffffff;
   border: none;
   border-radius: 8px;
   color: #fff;
@@ -155,7 +155,7 @@
 }
 
 .error-actions button:hover {
-  background: #7c3aed;
+  background: #e5e5ea;
 }
 
 .error-actions button:last-child {
@@ -196,8 +196,8 @@
 }
 
 .player-buttons button:hover {
-  background: rgba(139, 92, 246, 0.3);
-  border-color: rgba(139, 92, 246, 0.5);
+  background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
 .error-hint {
@@ -304,7 +304,7 @@
 }
 
 .external-dropdown button:hover {
-  background: rgba(139, 92, 246, 0.3);
+  background: rgba(255, 255, 255, 0.3);
 }
 
 .external-dropdown hr {
@@ -362,7 +362,7 @@
   top: 0;
   left: 0;
   height: 100%;
-  background: #8b5cf6;
+  background: #ffffff;
   border-radius: 3px;
   pointer-events: none;
 }
@@ -429,7 +429,7 @@
 }
 
 .back-btn:hover {
-  background: rgba(139, 92, 246, 0.5);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 /* Volume control */
@@ -495,7 +495,7 @@
 
 /* Video Resolution Badge */
 .video-resolution {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(139, 92, 246, 0.9));
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(255, 255, 255, 0.9));
   padding: 3px 8px;
   border-radius: 4px;
   font-size: 0.7rem;
@@ -637,14 +637,14 @@
 
 .next-episode-number {
   font-size: 0.8rem;
-  color: #8b5cf6;
+  color: #ffffff;
 }
 
 .next-episode-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #8b5cf6;
+  background: #ffffff;
   border: none;
   border-radius: 8px;
   padding: 12px 20px;
@@ -661,7 +661,7 @@
 }
 
 .next-episode-btn:hover {
-  background: #7c3aed;
+  background: #e5e5ea;
   transform: scale(1.05);
 }
 
@@ -697,7 +697,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.65rem;
-  color: #8b5cf6;
+  color: #ffffff;
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -852,7 +852,7 @@
 }
 
 .settings-section select:focus {
-  border-color: #8b5cf6;
+  border-color: #ffffff;
 }
 
 .settings-slider {
@@ -869,7 +869,7 @@
   -webkit-appearance: none;
   width: 14px;
   height: 14px;
-  background: #8b5cf6;
+  background: #ffffff;
   border-radius: 50%;
   cursor: pointer;
   transition: transform 0.15s ease;
@@ -927,7 +927,7 @@
 /* Speed Indicator */
 .speed-indicator {
   padding: 4px 8px;
-  background: rgba(139, 92, 246, 0.3);
+  background: rgba(255, 255, 255, 0.3);
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -1080,7 +1080,7 @@
   top: 20px;
   left: 50%;
   transform: translateX(-50%);
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(139, 92, 246, 0.9));
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.9), rgba(255, 255, 255, 0.9));
   padding: 10px 20px;
   border-radius: 30px;
   display: flex;
@@ -1253,7 +1253,7 @@
  * aparece.
  */
 .player-overlay.aviso {
-  background: radial-gradient(circle at 50% 38%, rgba(139, 92, 246, 0.16), rgba(0, 0, 0, 0.92) 62%);
+  background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.92) 62%);
   padding: 24px;
   overflow-y: auto;
   /* Com muitas fontes o aviso passa da altura: centrado pelo flex, o começo
@@ -1300,7 +1300,7 @@
   font-size: 1.1rem;
   font-weight: 600;
   color: #fff;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+  background: linear-gradient(135deg, #ffffff, #6d28d9);
   border: none;
   border-radius: 14px;
   cursor: pointer;
@@ -1367,8 +1367,8 @@
 }
 
 .aviso-fontes-lista button.atual {
-  border-color: #8b5cf6;
-  background: rgba(139, 92, 246, 0.18);
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .aviso-fontes-lista strong {
@@ -1792,10 +1792,10 @@
 
 .source-badge-mac:hover,
 .source-badge-mac.active {
-  background: rgba(139, 92, 246, 0.25);
+  background: rgba(255, 255, 255, 0.25);
   color: #fff;
-  border-color: #8b5cf6;
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.3);
+  border-color: #ffffff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
 }
 
 /* Modal de Fontes (compatível com Live TV) */
@@ -1819,8 +1819,8 @@
   width: 90%;
   max-height: 80vh;
   overflow-y: auto;
-  border: 1px solid rgba(139, 92, 246, 0.3);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(139, 92, 246, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 255, 255, 0.15);
   animation: slideUp 0.3s ease;
 }
 
@@ -1869,9 +1869,9 @@
 }
 
 .cast-option.active {
-  background: rgba(139, 92, 246, 0.25);
-  border-color: #8b5cf6;
-  box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+  background: rgba(255, 255, 255, 0.25);
+  border-color: #ffffff;
+  box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
 }
 
 .cast-option svg {

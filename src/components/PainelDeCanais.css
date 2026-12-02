@@ -58,7 +58,7 @@
 .painel-numero-ativo {
   font-size: 17px;
   font-weight: 600;
-  color: #4fe3d0;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 
@@ -107,7 +107,7 @@
 
 .painel-busca-box:focus-within {
   background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(79, 243, 224, 0.4);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .painel-busca-icone {
@@ -182,7 +182,7 @@
 .painel-pilula.ativa {
   background: #ffffff;
   color: #000000;
-  border-color: #4fe3d0;
+  border-color: #ffffff;
   font-weight: 600;
 }
 
@@ -261,7 +261,7 @@
 
 .painel-linha-canal.no-ar {
   background: rgba(255, 255, 255, 0.12);
-  border-color: #4fe3d0;
+  border-color: #ffffff;
 }
 
 .painel-canal-numero {
@@ -275,7 +275,7 @@
 }
 
 .painel-canal-numero.no-ar {
-  color: #4fe3d0;
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -315,7 +315,7 @@
 
 .painel-canal-progresso-barra {
   height: 100%;
-  background: #4fe3d0;
+  background: #ffffff;
   border-radius: 999px;
 }
 
@@ -444,8 +444,8 @@
 }
 
 .painel-submenu-item:hover {
-  background: rgba(79, 243, 224, 0.2);
-  color: #4fe3d0;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
 }
 
 .painel-menu-seta {
@@ -610,9 +610,9 @@
 }
 
 .painel-btn-tela.ativo {
-  background: rgba(79, 243, 224, 0.16);
-  color: #4fe3d0;
-  box-shadow: inset 0 0 0 1px rgba(79, 243, 224, 0.4);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 
 .painel-tela-ponto {

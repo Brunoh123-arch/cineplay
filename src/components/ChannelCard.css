@@ -22,7 +22,7 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(135deg, 
-    rgba(139, 92, 246, 0.08) 0%, 
+    rgba(255, 255, 255, 0.08) 0%, 
     rgba(236, 72, 153, 0.08) 50%,
     rgba(6, 182, 212, 0.08) 100%
   );
@@ -37,7 +37,7 @@
   left: -50%;
   width: 200%;
   height: 200%;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.15) 0%, transparent 50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 50%);
   transform: translateY(-50%);
   opacity: 0;
   transition: opacity 0.3s ease;
@@ -45,11 +45,11 @@
 }
 
 .channel-card:hover {
-  background: rgba(139, 92, 246, 0.08);
-  border-color: rgba(139, 92, 246, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
   transform: translateX(6px);
   box-shadow: 
-    0 4px 20px rgba(139, 92, 246, 0.15),
+    0 4px 20px rgba(255, 255, 255, 0.15),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
@@ -66,13 +66,13 @@
    ======================================== */
 .channel-card.active {
   background: linear-gradient(135deg, 
-    rgba(139, 92, 246, 0.15) 0%, 
+    rgba(255, 255, 255, 0.15) 0%, 
     rgba(236, 72, 153, 0.1) 100%
   );
-  border-color: rgba(139, 92, 246, 0.4);
+  border-color: rgba(255, 255, 255, 0.4);
   box-shadow: 
-    0 8px 32px rgba(139, 92, 246, 0.25),
-    0 0 0 1px rgba(139, 92, 246, 0.3),
+    0 8px 32px rgba(255, 255, 255, 0.25),
+    0 0 0 1px rgba(255, 255, 255, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
@@ -85,9 +85,9 @@
 }
 
 .channel-card.active .channel-number {
-  background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #ec4899 100%);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
+  box-shadow: 0 4px 12px rgba(255, 255, 255, 0.4);
 }
 
 /* ========================================
@@ -98,8 +98,8 @@
   min-width: 42px;
   height: 28px;
   padding: 0 10px;
-  background: rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.15);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -112,8 +112,8 @@
 }
 
 .channel-card:hover .channel-number {
-  background: rgba(139, 92, 246, 0.2);
-  border-color: rgba(139, 92, 246, 0.3);
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.3);
   color: #c4b5fd;
   transform: scale(1.05);
 }
@@ -140,15 +140,15 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), transparent);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent);
   opacity: 0;
   transition: opacity 0.3s ease;
 }
 
 .channel-card:hover .channel-logo {
-  border-color: rgba(139, 92, 246, 0.3);
+  border-color: rgba(255, 255, 255, 0.3);
   transform: scale(1.08);
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.2);
+  box-shadow: 0 4px 16px rgba(255, 255, 255, 0.2);
 }
 
 .channel-card:hover .channel-logo::before {
@@ -156,8 +156,8 @@
 }
 
 .channel-card.active .channel-logo {
-  border-color: rgba(139, 92, 246, 0.5);
-  box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.3);
 }
 
 .channel-logo img {
@@ -180,7 +180,7 @@
   font-weight: 700;
   color: #a78bfa;
   text-transform: uppercase;
-  background: linear-gradient(135deg, #8b5cf6 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #06b6d4 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -192,8 +192,8 @@
 .channel-logo .loading-spinner {
   width: 24px;
   height: 24px;
-  border: 2px solid rgba(139, 92, 246, 0.2);
-  border-top-color: #8b5cf6;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #ffffff;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -261,7 +261,7 @@
 
 .channel-epg-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #4ff3e0 0%, #06b6d4 100%);
+  background: linear-gradient(90deg, #ffffff 0%, #06b6d4 100%);
   border-radius: 2px;
   transition: width 0.3s ease;
 }
@@ -406,8 +406,8 @@
 .channel-card:focus-visible {
   outline: none;
   box-shadow: 
-    0 0 0 2px rgba(139, 92, 246, 0.5),
-    0 4px 20px rgba(139, 92, 246, 0.2);
+    0 0 0 2px rgba(255, 255, 255, 0.5),
+    0 4px 20px rgba(255, 255, 255, 0.2);
 }
 
 /* ========================================
@@ -489,7 +489,7 @@
   }
 
   .channel-card.active {
-    border-color: #8b5cf6;
+    border-color: #ffffff;
   }
 
   .channel-name {

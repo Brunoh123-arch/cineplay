@@ -1,7 +1,7 @@
 /* ============================================
    GUIA DE PROGRAMAÇÃO
    Mesmas cores do resto do site: fundo quase preto, violeta de destaque
-   (#8b5cf6) e vermelho só para o que está ao vivo.
+   (#ffffff) e vermelho só para o que está ao vivo.
    ============================================ */
 
 .eg-overlay {
@@ -27,7 +27,7 @@
   --eg-texto: #f1f1f1;
   --eg-texto-2: rgba(255, 255, 255, 0.62);
   --eg-texto-3: rgba(255, 255, 255, 0.4);
-  --eg-violeta: #8b5cf6;
+  --eg-violeta: #ffffff;
   --eg-violeta-claro: #a78bfa;
   --eg-vermelho: #ef4444;
 
@@ -101,8 +101,8 @@
 }
 
 .eg-busca:focus-within {
-  border-color: rgba(139, 92, 246, 0.6);
-  background: rgba(139, 92, 246, 0.08);
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .eg-busca svg {
@@ -178,7 +178,7 @@
 }
 
 .eg .eg-agora-btn:hover {
-  background: #7c3aed;
+  background: #e5e5ea;
 }
 
 .eg-agora-btn svg {
@@ -291,7 +291,7 @@
 .eg-marca.dia {
   color: var(--eg-violeta-claro);
   font-weight: 600;
-  border-left-color: rgba(139, 92, 246, 0.5);
+  border-left-color: rgba(255, 255, 255, 0.5);
 }
 
 .eg-agora-rotulo {
@@ -348,7 +348,7 @@
 }
 
 .eg .eg-canal.ativo {
-  background: rgba(139, 92, 246, 0.12);
+  background: rgba(255, 255, 255, 0.12);
   box-shadow: inset 3px 0 0 var(--eg-violeta);
 }
 
@@ -452,12 +452,12 @@
 }
 
 .eg .eg-prog.no-ar {
-  background: rgba(139, 92, 246, 0.16);
-  border-color: rgba(139, 92, 246, 0.42);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.42);
 }
 
 .eg .eg-prog.no-ar:hover {
-  background: rgba(139, 92, 246, 0.24);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .eg .eg-prog.selecionado {
@@ -471,7 +471,7 @@
   bottom: 0;
   left: 0;
   border-radius: 7px 0 0 7px;
-  background: rgba(139, 92, 246, 0.16);
+  background: rgba(255, 255, 255, 0.16);
   pointer-events: none;
 }
 
@@ -775,7 +775,7 @@
 }
 
 .eg .eg-assistir:hover {
-  background: #7c3aed;
+  background: #e5e5ea;
 }
 
 .eg-assistir svg {
