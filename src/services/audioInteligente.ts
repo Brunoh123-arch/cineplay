@@ -3,7 +3,9 @@
  *
  * Aumenta significativamente o volume de filmes e canais baixos (especialmente
  * diálogos em mixagens 5.1 reproduzidas em estéreo), com realce de voz em 2.2 kHz,
- * compressão dinâmica suave e limiter anti-distorção para nunca estourar em explosões.
+ * compressão dinâmica suave, limiter anti-distorção e um controle de volume mestre
+ * (masterGain) DEPOIS do limiter para que o botão de mudo e o slider respondam
+ * perfeitamente de 0% a 100% em todos os navegadores (inclusive Safari/iOS).
  */
 
 export const CHAVE_AUDIO_INTELIGENTE = 'saimo-audio-inteligente';
@@ -15,7 +17,10 @@ class AudioInteligenteService {
   private voiceBoost: BiquadFilterNode | null = null;
   private compressor: DynamicsCompressorNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
+  private masterGain: GainNode | null = null;
   private connectedElements = new WeakSet<HTMLMediaElement>();
+  private volumeAtual = 1;
+  private mudoAtual = false;
 
   public isAtivo(): boolean {
     const salvo = localStorage.getItem(CHAVE_AUDIO_INTELIGENTE);
@@ -45,6 +50,24 @@ class AudioInteligenteService {
     window.dispatchEvent(new Event('saimo-audio-inteligente-mudou'));
   }
 
+  /** Controla o volume final (pós-compressor/limiter) de forma linear e sem estalos. */
+  public aplicarVolume(volume: number, muted: boolean): void {
+    this.volumeAtual = Math.max(0, Math.min(1, Number.isFinite(volume) ? volume : 1));
+    this.mudoAtual = Boolean(muted);
+    if (!this.audioCtx || !this.masterGain) return;
+    const alvo = this.mudoAtual ? 0 : this.volumeAtual;
+    const t = this.audioCtx.currentTime;
+    try {
+      this.masterGain.gain.cancelScheduledValues(t);
+      this.masterGain.gain.setTargetAtTime(alvo, t, 0.015);
+    } catch {
+      this.masterGain.gain.value = alvo;
+    }
+    if (!this.mudoAtual && this.volumeAtual > 0 && this.audioCtx.state === 'suspended') {
+      this.audioCtx.resume().catch(() => {});
+    }
+  }
+
   private obterAudioContext(): AudioContext | null {
     if (this.audioCtx) return this.audioCtx;
     const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
@@ -59,14 +82,17 @@ class AudioInteligenteService {
 
       this.compressor = this.audioCtx.createDynamicsCompressor();
       this.limiter = this.audioCtx.createDynamicsCompressor();
+      this.masterGain = this.audioCtx.createGain();
 
-      // Cadeia: Fonte -> Pré-Ganho -> Clareza de Voz -> Compressor Dinâmico -> Limiter -> Saída
+      // Cadeia: Fonte -> Pré-Ganho -> Clareza de Voz -> Compressor -> Limiter -> Volume Mestre -> Saída
       this.preGain.connect(this.voiceBoost);
       this.voiceBoost.connect(this.compressor);
       this.compressor.connect(this.limiter);
-      this.limiter.connect(this.audioCtx.destination);
+      this.limiter.connect(this.masterGain);
+      this.masterGain.connect(this.audioCtx.destination);
 
       this.aplicarParametros();
+      this.aplicarVolume(this.volumeAtual, this.mudoAtual);
       return this.audioCtx;
     } catch {
       return null;
@@ -101,6 +127,10 @@ class AudioInteligenteService {
     }
   }
 
+  public estaConectado(video: HTMLMediaElement | null): boolean {
+    return Boolean(video && this.connectedElements.has(video));
+  }
+
   public conectar(video: HTMLMediaElement | null): void {
     if (!video) return;
     if (this.connectedElements.has(video)) {
@@ -127,9 +157,14 @@ class AudioInteligenteService {
       const ctx = this.obterAudioContext();
       if (!ctx || !this.preGain) return;
 
+      this.volumeAtual = video.volume;
+      this.mudoAtual = video.muted;
       const source = ctx.createMediaElementSource(video);
       source.connect(this.preGain);
       this.connectedElements.add(video);
+
+      // Mantém volume de entrada limpo no elemento e delega controle fino ao masterGain
+      this.aplicarVolume(this.volumeAtual, this.mudoAtual);
 
       const retomar = () => {
         if (ctx.state === 'suspended') {
