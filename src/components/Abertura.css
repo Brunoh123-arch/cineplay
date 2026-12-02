@@ -1,4 +1,4 @@
-/* Vinheta Oficial CinePlay - Fundo 100% Transparente (estilo PNG) */
+/* Vinheta Oficial CinePlay - Fundo 100% Transparente real sobre o site */
 .abertura {
   position: fixed;
   inset: 0;
@@ -10,8 +10,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Fundo 100% transparente para que o site apareça diretamente */
   background: transparent;
+  /* O mix-blend-mode no próprio overlay evita stacking context isolado e faz o preto sumir sobre o site */
+  mix-blend-mode: screen;
   opacity: 1;
   transition: opacity 320ms cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
@@ -32,13 +33,12 @@
   aspect-ratio: 16 / 9;
   object-fit: contain;
   background: transparent;
-  /* Torna o fundo do vídeo transparente como um PNG */
-  mix-blend-mode: screen;
-  filter: contrast(1.05) brightness(1.02);
+  /* Contraste reforçado esmaga cinza escuro de compressão MP4 para preto puro (#000 = invisível no screen) */
+  filter: contrast(1.22) brightness(1.04) saturate(1.1);
+  /* Máscara radial suave remove qualquer resíduo nas bordas do retângulo do vídeo */
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at center, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at center, #000 60%, transparent 100%);
   pointer-events: none;
-  will-change: transform;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
 }
 
 @media (max-width: 768px) {

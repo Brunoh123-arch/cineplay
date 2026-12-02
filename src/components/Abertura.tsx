@@ -8,7 +8,6 @@ import { useEffect, useRef, useState } from 'react';
 import './Abertura.css';
 
 const VIDEO_SRC = `${import.meta.env.BASE_URL}abertura/cineplay-abertura.mp4`;
-const POSTER_SRC = `${import.meta.env.BASE_URL}abertura/poster.jpg`;
 const SAIDA_MS = 320;
 
 function ehDispositivoMovel(): boolean {
@@ -78,7 +77,6 @@ export function Abertura() {
         ref={videoRef}
         className="abertura-video"
         src={VIDEO_SRC}
-        poster={POSTER_SRC}
         playsInline
         webkit-playsinline="true"
         x5-playsinline="true"
