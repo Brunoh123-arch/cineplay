@@ -1071,10 +1071,7 @@ export const VideoPlayer = memo(function VideoPlayer({
     }
   }, [showControls, resetControlsTimeout]);
 
-  // Handle double click for fullscreen
-  const handleVideoDoubleClick = useCallback(() => {
-    toggleFullscreen();
-  }, [toggleFullscreen]);
+  // Tela cheia acionada exclusivamente pelo botão dedicado ou tecla F.
 
   return (
     <div
@@ -1138,7 +1135,6 @@ export const VideoPlayer = memo(function VideoPlayer({
             className={`video-element aspect-${aspectRatio} ${isMirrored ? 'mirrored' : ''}`}
             playsInline
             onClick={handleVideoClick}
-            onDoubleClick={handleVideoDoubleClick}
           />
 
           {/* Só aparece se o navegador barrou o play automático: ao vivo
@@ -1238,8 +1234,43 @@ export const VideoPlayer = memo(function VideoPlayer({
             onMouseMove={resetControlsTimeout}
           >
             {/* Barra de vidro flutuante de controles (ControlBar) */}
-            <div className="video-glass-controlbar">
-              {/* Botão de abrir/fechar Painel de Canais com ícone pulsante */}
+            <div
+              className="video-glass-controlbar"
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+            >
+              {/* Botão Play / Pause */}
+              <button
+                type="button"
+                className="control-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  resetControlsTimeout();
+                  const v = videoRef.current;
+                  if (!v) return;
+                  if (v.paused) {
+                    v.play().catch(() => {});
+                  } else {
+                    v.pause();
+                  }
+                }}
+                title={isPlaying ? 'Pausar' : 'Reproduzir'}
+                data-focusable="true"
+                aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
+              >
+                {isPlaying ? (
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                )}
+              </button>
+
+              {/* Botão de abrir/fechar Painel de Canais */}
               {onToggleChannelsPanel && (
                 <button
                   className={`control-btn pill-channels-btn ${isChannelsPanelOpen ? 'active' : 'pulsing'}`}

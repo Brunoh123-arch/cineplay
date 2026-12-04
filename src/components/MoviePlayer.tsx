@@ -2056,9 +2056,9 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
 
       {/* Controls */}
       {/* Com erro na tela os controles ficam à vista: é por eles que se volta. */}
-      <div className={`player-controls ${showControls || isLoading || error ? 'visible' : ''}${error ? ' com-erro' : ''}`} onClick={(e) => e.stopPropagation()}>
+      <div className={`player-controls ${showControls || isLoading || error ? 'visible' : ''}${error ? ' com-erro' : ''}`}>
         {/* Top bar */}
-        <div className="controls-top">
+        <div className="controls-top" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
           <button 
             className="control-btn back-btn" 
             onClick={onBack} 
@@ -2236,7 +2236,11 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
 
 
         {/* Bottom bar */}
-        <div className="controls-bottom" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="controls-bottom"
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={(e) => e.stopPropagation()}
+        >
           {/* Progress bar */}
           <div
             className="progress-container"

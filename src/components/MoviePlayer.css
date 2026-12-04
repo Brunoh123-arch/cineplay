@@ -227,6 +227,11 @@
 
 .player-controls.visible {
   opacity: 1;
+  pointer-events: none;
+}
+
+.player-controls.visible .controls-top,
+.player-controls.visible .controls-bottom {
   pointer-events: auto;
 }
 
@@ -2062,30 +2067,40 @@
 
 @media (max-width: 768px) {
   .movie-player .controls-bottom {
-    padding: 0 14px 16px;
+    padding: 0 12px 14px;
+  }
+  .movie-player .controls-row {
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .movie-player .controls-row::-webkit-scrollbar {
+    display: none;
   }
   .movie-player .controls-left,
   .movie-player .controls-right {
     gap: 8px;
+    flex-shrink: 0;
   }
   .movie-player .control-btn {
-    width: 46px;
-    height: 46px;
-    min-width: 46px;
-    min-height: 46px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
   }
   .movie-player .control-btn svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
   }
   .movie-player .control-btn.play-btn {
-    width: 54px;
-    height: 54px;
-    min-width: 54px;
-    min-height: 54px;
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    min-height: 48px;
   }
   .movie-player .control-btn.play-btn svg {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
   }
 }
