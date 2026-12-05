@@ -9,6 +9,7 @@
 
 export const config = {
   runtime: 'edge',
+  regions: ['gru1'],
 };
 
 const DEFAULT_UA =
@@ -378,6 +379,30 @@ export default async function handler(request: Request): Promise<Response> {
         },
         {
           headers: {
+            'User-Agent': 'ExoPlayerLib/2.18.1 (Linux; Android 12) ExoPlayerLib/2.18.1',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'ExoPlayerLib/2.18.1 (Linux; Android 12) ExoPlayerLib/2.18.1',
+        },
+        {
+          headers: {
+            'User-Agent': 'TiviMate/4.7.0 (Android 12)',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'TiviMate/4.7.0 (Android 12)',
+        },
+        {
+          headers: {
+            'User-Agent': 'okhttp/4.12.0',
+            Accept: '*/*',
+            ...(rangeHeader ? { Range: rangeHeader } : {}),
+          },
+          uaName: 'okhttp/4.12.0',
+        },
+        {
+          headers: {
             'User-Agent': clientHeaders['User-Agent'],
             Referer: originalReferer,
             Accept: '*/*',
@@ -404,6 +429,28 @@ export default async function handler(request: Request): Promise<Response> {
           }
           await retry.body?.cancel();
         } catch { /* próxima */ }
+      }
+
+      // Se HTTP falhou (ex: 403/5xx), tenta a mesma URL em HTTPS antes de desistir
+      if (!finalResponse.ok && finalResponse.status !== 206 && currentUrl.startsWith('http://')) {
+        const httpsUrl = currentUrl.replace(/^http:\/\//i, 'https://');
+        try {
+          const retryHttps = await fetch(httpsUrl, {
+            method: 'GET',
+            headers: {
+              'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
+              Accept: '*/*',
+              ...(rangeHeader ? { Range: rangeHeader } : {}),
+            },
+          });
+          if (retryHttps.ok || retryHttps.status === 206) {
+            finalResponse = retryHttps;
+            currentUrl = httpsUrl;
+            winningUa = 'VLC/3.0.20 LibVLC/3.0.20';
+          } else {
+            await retryHttps.body?.cancel();
+          }
+        } catch { /* mantém resposta original */ }
       }
     }
 

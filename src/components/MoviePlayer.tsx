@@ -339,6 +339,7 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
     let onLoadedMetadata: (() => void) | null = null;
     let erroNativoLigado = false;
     let tentouRecuperarMidia = false;
+    let tentouHttpsDireto = false;
 
     const seguro = (acao: () => void) => {
       if (atual()) acao();
@@ -461,6 +462,21 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
       if (!atual()) return;
       const videoError = (event.currentTarget as HTMLVideoElement)?.error;
       const code = videoError?.code;
+
+      // Se a fonte HTTP falhou pelo proxy (ex: CDN bloqueou IP de datacenter),
+      // tenta direto em HTTPS pelo IP residencial do navegador antes de desistir.
+      if (!tentouHttpsDireto && urlAtiva.startsWith('http://') && !isHls(urlAtiva)) {
+        tentouHttpsDireto = true;
+        const diretoHttps = urlAtiva.replace(/^http:\/\//i, 'https://');
+        setError(null);
+        setIsProxyBlocked(false);
+        setIsLoading(true);
+        video.src = diretoHttps;
+        video.load();
+        reproduzir();
+        return;
+      }
+
       if (tentarProximaFonte(`vídeo: código ${code ?? '?'}`)) return;
 
       setIsLoading(false);
