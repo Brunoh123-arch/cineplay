@@ -485,7 +485,7 @@ export const VideoPlayer = memo(function VideoPlayer({
       pararRelogio();
       const vid = videoRef.current;
       vid.volume = volumeRef.current;
-      audioInteligenteService.conectar(vid);
+      vid.muted = forceMutedRef.current || isMutedRef.current;
       vid.play().catch(() => {
         // Autoplay com som é bloqueado até a pessoa interagir com a página;
         // começar mudo e desmutar no primeiro clique é melhor que não começar.
@@ -1376,15 +1376,16 @@ export const VideoPlayer = memo(function VideoPlayer({
                       const alvo = volume > 0 ? volume : 1;
                       setVolume(alvo);
                       setIsMuted(false);
-                      audioInteligenteService.aplicarVolume(alvo, false);
                       if (videoRef.current) {
                         const conectado = audioInteligenteService.estaConectado(videoRef.current);
                         videoRef.current.volume = conectado ? 1 : alvo;
                         videoRef.current.muted = false;
-                        audioInteligenteService.conectar(videoRef.current);
+                        if (conectado) audioInteligenteService.aplicarVolume(alvo, false);
                       }
                     } else {
-                      audioInteligenteService.aplicarVolume(volume, true);
+                      if (audioInteligenteService.estaConectado(videoRef.current)) {
+                        audioInteligenteService.aplicarVolume(volume, true);
+                      }
                       toggleMute();
                     }
                   }}
@@ -1414,18 +1415,24 @@ export const VideoPlayer = memo(function VideoPlayer({
                     resetControlsTimeout();
                     const v = parseFloat(e.target.value);
                     handleVolumeChange(e);
-                    audioInteligenteService.aplicarVolume(v, forceMuted || v === 0);
                     if (videoRef.current) {
                       const conectado = audioInteligenteService.estaConectado(videoRef.current);
                       videoRef.current.volume = conectado ? 1 : v;
                       videoRef.current.muted = forceMuted || v === 0;
-                      if (v > 0) audioInteligenteService.conectar(videoRef.current);
+                      if (conectado) audioInteligenteService.aplicarVolume(v, forceMuted || v === 0);
                     }
                   }}
                   onInput={(e) => {
                     e.stopPropagation();
                     const v = parseFloat((e.target as HTMLInputElement).value);
-                    audioInteligenteService.aplicarVolume(v, forceMuted || v === 0);
+                    setVolume(v);
+                    setIsMuted(v === 0);
+                    if (videoRef.current) {
+                      const conectado = audioInteligenteService.estaConectado(videoRef.current);
+                      videoRef.current.volume = conectado ? 1 : v;
+                      videoRef.current.muted = forceMuted || v === 0;
+                      if (conectado) audioInteligenteService.aplicarVolume(v, forceMuted || v === 0);
+                    }
                   }}
                   style={{
                     background: `linear-gradient(to right, #ffffff ${(isMuted ? 0 : volume) * 100}%, rgba(255, 255, 255, 0.25) ${(isMuted ? 0 : volume) * 100}%)`,

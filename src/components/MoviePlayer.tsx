@@ -427,11 +427,8 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
 
     const reproduzir = () => {
       if (!atual()) return;
-      try {
-        audioInteligenteService.conectar(video);
-      } catch {
-        // Ignora falhas em navegadores sem suporte a Web Audio ou restrições de mídia
-      }
+      video.volume = volume;
+      video.muted = isMuted;
       const promessa = video.play();
       if (promessa !== undefined) {
         promessa.catch((err) => {
@@ -883,16 +880,16 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
   const handleNextEpisode = useCallback(() => trocarEpisodio(nextEpisode), [nextEpisode, trocarEpisodio]);
   const handlePreviousEpisode = useCallback(() => trocarEpisodio(previousEpisode), [previousEpisode, trocarEpisodio]);
 
-  // Volume — sincroniza tanto o elemento <video> quanto o masterGain do AudioInteligente
+  // Volume — aplica diretamente no elemento <video> (e no masterGain se o amplificador estiver ativo)
   useEffect(() => {
     if (videoRef.current) {
       const conectado = audioInteligenteService.estaConectado(videoRef.current);
-      // Quando conectado ao Web Audio, mantém entrada em 1 para o compressor trabalhar direito
-      // e aplica o volume exato do usuário no masterGain pós-limiter
       videoRef.current.volume = conectado ? 1 : volume;
-      videoRef.current.muted = isMuted;
+      videoRef.current.muted = isMuted || volume === 0;
     }
-    audioInteligenteService.aplicarVolume(volume, isMuted);
+    if (audioInteligenteService.estaConectado(videoRef.current)) {
+      audioInteligenteService.aplicarVolume(volume, isMuted || volume === 0);
+    }
     localStorage.setItem('movie-volume', volume.toString());
   }, [volume, isMuted]);
 
@@ -2369,17 +2366,20 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                       const alvo = volume > 0 ? volume : 1;
                       setVolume(alvo);
                       setIsMuted(false);
-                      audioInteligenteService.aplicarVolume(alvo, false);
                       if (videoRef.current) {
                         const conectado = audioInteligenteService.estaConectado(videoRef.current);
                         videoRef.current.volume = conectado ? 1 : alvo;
                         videoRef.current.muted = false;
-                        audioInteligenteService.conectar(videoRef.current);
+                        if (conectado) audioInteligenteService.aplicarVolume(alvo, false);
                       }
                     } else {
                       setIsMuted(true);
-                      audioInteligenteService.aplicarVolume(volume, true);
-                      if (videoRef.current) videoRef.current.muted = true;
+                      if (videoRef.current) {
+                        videoRef.current.muted = true;
+                        if (audioInteligenteService.estaConectado(videoRef.current)) {
+                          audioInteligenteService.aplicarVolume(volume, true);
+                        }
+                      }
                     }
                   }}
                   title={isMuted || volume === 0 ? 'Ativar som (M)' : 'Mudo (M)'}
@@ -2417,12 +2417,11 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                     const v = parseFloat(e.target.value);
                     setVolume(v);
                     setIsMuted(v === 0);
-                    audioInteligenteService.aplicarVolume(v, v === 0);
                     if (videoRef.current) {
                       const conectado = audioInteligenteService.estaConectado(videoRef.current);
                       videoRef.current.volume = conectado ? 1 : v;
                       videoRef.current.muted = v === 0;
-                      if (v > 0) audioInteligenteService.conectar(videoRef.current);
+                      if (conectado) audioInteligenteService.aplicarVolume(v, v === 0);
                     }
                   }}
                   onInput={(e) => {
@@ -2430,10 +2429,15 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
                     const v = parseFloat((e.target as HTMLInputElement).value);
                     setVolume(v);
                     setIsMuted(v === 0);
-                    audioInteligenteService.aplicarVolume(v, v === 0);
+                    if (videoRef.current) {
+                      const conectado = audioInteligenteService.estaConectado(videoRef.current);
+                      videoRef.current.volume = conectado ? 1 : v;
+                      videoRef.current.muted = v === 0;
+                      if (conectado) audioInteligenteService.aplicarVolume(v, v === 0);
+                    }
                   }}
                   style={{
-                    background: `linear-gradient(to right, #ffffff ${(isMuted ? 0 : volume) * 100}%, rgba(255, 255, 255, 0.25) ${(isMuted ? 0 : volume) * 100}%)`,
+                    background: `linear-gradient(to right, #ffffff ${(isMuted ? 0 : volume) * 100}%, rgba(255, 255, 255, 0.28) ${(isMuted ? 0 : volume) * 100}%)`,
                   }}
                   className="volume-slider"
                   aria-label="Volume"
