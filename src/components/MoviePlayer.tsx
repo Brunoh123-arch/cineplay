@@ -646,6 +646,12 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
         if (!atual() || !data.fatal) return;
         switch (data.type) {
           case Hls.ErrorTypes.NETWORK_ERROR:
+            if (!tentouHttpsDireto && urlAtiva.startsWith('http://')) {
+              tentouHttpsDireto = true;
+              hls.loadSource(urlAtiva.replace(/^http:\/\//i, 'https://'));
+              hls.startLoad();
+              return;
+            }
             if (!tentarProximaFonte(`hls rede: ${data.details}`)) {
               avisarFalha(`hls rede: ${data.details}`);
               setIsLoading(false);

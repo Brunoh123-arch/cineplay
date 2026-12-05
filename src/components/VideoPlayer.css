@@ -933,18 +933,17 @@
 .volume-control {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .volume-slider {
-  width: 0;
-  opacity: 0;
-  transition: all 0.3s ease;
+  width: 92px;
+  opacity: 1;
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 2px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
   cursor: pointer;
 }
 
@@ -952,9 +951,8 @@
 .volume-slider:focus,
 .volume-slider.dpad-focused,
 .volume-slider[data-focused="true"] {
-  width: 80px;
+  width: 92px;
   opacity: 1;
-  margin-left: 4px;
 }
 
 /* D-pad focus for volume slider */
