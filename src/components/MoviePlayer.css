@@ -1980,6 +1980,7 @@
 }
 
 .movie-player .control-btn {
+  position: relative;
   width: 52px;
   height: 52px;
   min-width: 52px;

@@ -871,24 +871,10 @@
   color: #ffffff;
 }
 
-.control-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.1), transparent 70%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
 .control-btn:hover {
   background: rgba(255, 255, 255, 0.15);
   border-color: rgba(255, 255, 255, 0.25);
-  transform: translateY(-2px) scale(1.05);
   box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-}
-
-.control-btn:hover::before {
-  opacity: 1;
 }
 
 /* D-pad focus styles for control buttons */
