@@ -310,14 +310,14 @@ export const MoviePlayer = memo(function MoviePlayer({ movie, onBack, seriesInfo
   const noDesktop = !(globalThis as { __SAIMO_DESKTOP__?: boolean }).__SAIMO_DESKTOP__ && !ehAppDaTv();
   const soHttp = noDesktop && !!urlAtiva && urlAtiva.startsWith('http://');
 
-  // Troca de fonte após 8s travado no Carregando
+  // Troca de fonte após 12s travado no Carregando (evita abortar MP4s grandes que levam 6-9s no 1º buffer)
   useEffect(() => {
     if (resolvendo || !isLoading || fontes.length <= 1) return;
 
     const timeout = setTimeout(() => {
-      console.log('Video demorou 8s para carregar, tentando próxima fonte automaticamente...');
+      console.log('Video demorou 12s para carregar, tentando próxima fonte automaticamente...');
       setFonteIdx((prev) => (prev + 1) % fontes.length);
-    }, 8000);
+    }, 12000);
 
     return () => clearTimeout(timeout);
   }, [resolvendo, isLoading, fonteIdx, fontes.length]);

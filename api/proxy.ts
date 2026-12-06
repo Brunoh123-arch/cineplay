@@ -419,38 +419,69 @@ export default async function handler(request: Request): Promise<Response> {
         },
       ];
 
-      for (const strat of strategies) {
-        try {
-          const retry = await fetch(currentUrl, { method: 'GET', headers: strat.headers });
-          if (retry.ok || retry.status === 206) {
-            finalResponse = retry;
-            if (strat.uaName) winningUa = strat.uaName;
-            break;
-          }
-          await retry.body?.cancel();
-        } catch { /* próxima */ }
-      }
+      // Executa estratégias de fallback em paralelo com timeout curto (2.5s) para
+      // não prender o player por 9s+ em servidores que dão 403 (pula rápido para a próxima fonte).
+      const candidatos: Array<{ url: string; headers: Record<string, string>; uaName: string | null }> = [
+        ...strategies.map((s) => ({ url: currentUrl, headers: s.headers, uaName: s.uaName })),
+        ...(currentUrl.startsWith('http://')
+          ? [{
+              url: currentUrl.replace(/^http:\/\//i, 'https://'),
+              headers: {
+                'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
+                Accept: '*/*',
+                ...(rangeHeader ? { Range: rangeHeader } : {}),
+              },
+              uaName: 'VLC/3.0.20 LibVLC/3.0.20',
+            }]
+          : []),
+      ];
 
-      // Se HTTP falhou (ex: 403/5xx), tenta a mesma URL em HTTPS antes de desistir
-      if (!finalResponse.ok && finalResponse.status !== 206 && currentUrl.startsWith('http://')) {
-        const httpsUrl = currentUrl.replace(/^http:\/\//i, 'https://');
-        try {
-          const retryHttps = await fetch(httpsUrl, {
-            method: 'GET',
-            headers: {
-              'User-Agent': 'VLC/3.0.20 LibVLC/3.0.20',
-              Accept: '*/*',
-              ...(rangeHeader ? { Range: rangeHeader } : {}),
-            },
-          });
-          if (retryHttps.ok || retryHttps.status === 206) {
-            finalResponse = retryHttps;
-            currentUrl = httpsUrl;
-            winningUa = 'VLC/3.0.20 LibVLC/3.0.20';
-          } else {
-            await retryHttps.body?.cancel();
+      const vencedora = await new Promise<{ res: Response; url: string; uaName: string | null } | null>((resolve) => {
+        let pendentes = candidatos.length;
+        let resolvido = false;
+        const ac = new AbortController();
+        const timer = setTimeout(() => {
+          if (!resolvido) {
+            resolvido = true;
+            ac.abort();
+            resolve(null);
           }
-        } catch { /* mantém resposta original */ }
+        }, 2500);
+
+        for (const cand of candidatos) {
+          fetch(cand.url, { method: 'GET', headers: cand.headers, signal: ac.signal })
+            .then((retry) => {
+              if (!resolvido && (retry.ok || retry.status === 206)) {
+                resolvido = true;
+                clearTimeout(timer);
+                ac.abort();
+                resolve({ res: retry, url: cand.url, uaName: cand.uaName });
+                return;
+              }
+              void retry.body?.cancel().catch(() => {});
+              pendentes--;
+              if (!resolvido && pendentes === 0) {
+                resolvido = true;
+                clearTimeout(timer);
+                resolve(null);
+              }
+            })
+            .catch(() => {
+              pendentes--;
+              if (!resolvido && pendentes === 0) {
+                resolvido = true;
+                clearTimeout(timer);
+                resolve(null);
+              }
+            });
+        }
+      });
+
+      if (vencedora) {
+        try { await finalResponse.body?.cancel(); } catch { /* descarta */ }
+        finalResponse = vencedora.res;
+        currentUrl = vencedora.url;
+        if (vencedora.uaName) winningUa = vencedora.uaName;
       }
     }
 
