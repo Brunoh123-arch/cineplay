@@ -1,65 +1,43 @@
 /**
- * Abertura animada oficial do CinePlay com fundo transparente (estilo PNG).
- *
- * Exibe apenas a animação 3D flutuando sobre o site, sem botões de pular,
- * sem textos e sem barras de progresso.
+ * Abertura animada oficial CinePlay+ (CSS 60fps sobre a nova logo).
+ * Exibe 1 vez por sessão com zoom cinematográfico estilo Apple TV+ e fade suave.
  */
 import { useEffect, useRef, useState } from 'react';
 import './Abertura.css';
 
-const VIDEO_SRC = `${import.meta.env.BASE_URL}abertura/cineplay-abertura.mp4`;
-const SAIDA_MS = 320;
-
-function ehDispositivoMovel(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.innerWidth <= 768 || (window.matchMedia('(pointer: coarse)').matches && window.innerHeight <= 600);
-}
+const LOGO_SRC = `${import.meta.env.BASE_URL}icons/logo-cineplay-plus.png`;
+const DURACAO_MS = 1650;
+const SAIDA_MS = 380;
+const CHAVE_SESSAO = 'cineplay-plus-abertura-v1';
 
 export function Abertura() {
   const [saindo, setSaindo] = useState(false);
-  const [fim, setFim] = useState(false);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [fim, setFim] = useState(() => {
+    try {
+      return sessionStorage.getItem(CHAVE_SESSAO) === '1';
+    } catch {
+      return false;
+    }
+  });
   const encerradoRef = useRef(false);
 
   const encerrar = () => {
     if (encerradoRef.current) return;
     encerradoRef.current = true;
+    try { sessionStorage.setItem(CHAVE_SESSAO, '1'); } catch { /* ignore */ }
     setSaindo(true);
     window.setTimeout(() => setFim(true), SAIDA_MS);
   };
 
   useEffect(() => {
     if (fim) return;
-    const v = videoRef.current;
-    if (!v) return;
-
-    // No celular inicia mudo para garantir autoplay imediato pelo navegador
-    if (ehDispositivoMovel()) {
-      v.muted = true;
-    }
-
-    const prom = v.play();
-    if (prom !== undefined) {
-      prom.catch(() => {
-        v.muted = true;
-        v.play().catch(() => {
-          encerrar();
-        });
-      });
-    }
-
-    // Timeout de segurança caso o vídeo falhe ou demore
-    const timerSeguranca = window.setTimeout(encerrar, 4800);
-
+    const timer = window.setTimeout(encerrar, DURACAO_MS);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
-        encerrar();
-      }
+      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') encerrar();
     };
-
     window.addEventListener('keydown', onKey);
     return () => {
-      clearTimeout(timerSeguranca);
+      clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
     };
   }, [fim]);
@@ -71,19 +49,13 @@ export function Abertura() {
       className={`abertura ${saindo ? 'saindo' : ''}`}
       onClick={encerrar}
       role="presentation"
-      aria-label="CinePlay"
+      aria-label="CinePlay+"
     >
-      <video
-        ref={videoRef}
-        className="abertura-video"
-        src={VIDEO_SRC}
-        playsInline
-        webkit-playsinline="true"
-        x5-playsinline="true"
-        autoPlay
-        preload="auto"
-        disablePictureInPicture
-        onEnded={encerrar}
+      <img
+        src={LOGO_SRC}
+        alt="CinePlay+"
+        className="abertura-logo"
+        draggable={false}
       />
     </div>
   );
