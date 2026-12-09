@@ -69,6 +69,8 @@
   overflow-x: auto;
   scrollbar-width: none;
   max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 .barra-abas::-webkit-scrollbar { display: none; }
 
@@ -228,11 +230,11 @@
   color: #fff;
 }
 
-/* Telas largas e estreitas: abas só com ícone quando falta lugar. */
-@media (max-width: 1080px) {
+/* Telas médias e estreitas: abas só com ícone para nenhuma ficar cortada. */
+@media (max-width: 1360px) {
   .barra-abas button .barra-aba-texto { display: none; }
   .barra-abas button .barra-aba-dot { display: block; }
-  .barra-abas button { padding: 0 12px; }
+  .barra-abas button { padding: 0 14px; }
 }
 
 /* Celular: Barra superior compacta com Logo, Busca e Ajustes */

@@ -268,15 +268,23 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
     return () => window.clearInterval(id);
   }, []);
 
-  // A cápsula acompanha a aba aberta, inclusive quando a janela muda de tamanho.
+  // A cápsula acompanha a aba aberta, inclusive quando a janela ou o trilho mudam de tamanho.
   useLayoutEffect(() => {
     const medir = () => {
       const botao = trilho.current?.querySelector<HTMLElement>('[data-ativa="1"]');
       setCapsula(botao ? { x: botao.offsetLeft, w: botao.offsetWidth } : null);
+      botao?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
     medir();
     window.addEventListener('resize', medir);
-    return () => window.removeEventListener('resize', medir);
+    const observador = typeof ResizeObserver !== 'undefined' && trilho.current
+      ? new ResizeObserver(medir)
+      : null;
+    if (observador && trilho.current) observador.observe(trilho.current);
+    return () => {
+      window.removeEventListener('resize', medir);
+      observador?.disconnect();
+    };
   }, [pathname]);
 
   const aoClicarLogo = (e: React.MouseEvent<HTMLButtonElement>) => {
