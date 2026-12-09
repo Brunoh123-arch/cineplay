@@ -19,31 +19,135 @@ interface Aba {
   rotulo: string;
   /** Caminhos que também deixam esta aba acesa. */
   prefixos?: string[];
-  icone: React.ReactNode;
+  icone: (ativo: boolean) => React.ReactNode;
   destacada?: boolean;
 }
 
-const tr = { fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+const sfStroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+/* SF Symbols estilo iOS 18 / 26: preenchidos quando ativos, suaves e arredondados quando inativos */
 const ABAS: Aba[] = [
-  { rota: '/busca', rotulo: 'Buscar', icone: <svg viewBox="0 0 24 24" {...tr}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg> },
-  { rota: '/home', rotulo: 'Início', prefixos: ['/browser'], icone: <svg viewBox="0 0 24 24" {...tr}><path d="M3 11 12 3l9 8" /><path d="M5 10v10h14V10" /></svg> },
-  { rota: '/tv', rotulo: 'Ao vivo', prefixos: ['/tv/'], icone: <svg viewBox="0 0 24 24" {...tr}><rect x="2" y="4" width="20" height="14" rx="2" /><path d="M8 21h8M12 18v3" /></svg> },
-  { rota: '/eventos', rotulo: 'Jogos / Goal', prefixos: ['/goal'], icone: <svg viewBox="0 0 24 24" {...tr}><circle cx="12" cy="12" r="9" /><path d="m12 7 4 3-1.5 5h-5L8 10z" /></svg> },
-  { rota: '/movies', rotulo: 'On Demand', icone: <svg viewBox="0 0 24 24" {...tr}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4" /></svg> },
-  { rota: '/boost', rotulo: 'Boost VIP', icone: <svg viewBox="0 0 24 24" {...tr}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg> },
-  { rota: '/plan', rotulo: 'Planos & Loja', prefixos: ['/loja'], icone: <svg viewBox="0 0 24 24" {...tr}><circle cx="12" cy="12" r="10" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 6v2m0 8v2" /></svg> },
-  { rota: '/favoritos', rotulo: 'Favoritos', icone: <svg viewBox="0 0 24 24" {...tr}><path d="M12 21s-8-4.9-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6.1-8 11-8 11z" /></svg> },
-  { rota: '/radios', rotulo: 'Rádios', icone: <svg viewBox="0 0 24 24" {...tr}><rect x="3" y="8" width="18" height="12" rx="2" /><circle cx="15" cy="14" r="3" /><path d="M7 12h3M7 16h3M5 8l11-5" /></svg> },
+  {
+    rota: '/busca',
+    rotulo: 'Buscar',
+    icone: (on) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.4 : 1.95} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10.5" cy="10.5" r="6.5" fill={on ? 'rgba(255,255,255,0.18)' : 'none'} />
+        <path d="m19.5 19.5-4.1-4.1" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/home',
+    rotulo: 'Início',
+    prefixos: ['/browser'],
+    icone: (on) => on ? (
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M11.15 2.75a1.35 1.35 0 0 1 1.7 0l8.2 6.85a1.2 1.2 0 0 1-.77 2.12H19.5v7.78a2 2 0 0 1-2 2h-3.4a.9.9 0 0 1-.9-.9v-4.6a1.2 1.2 0 0 0-2.4 0v4.6a.9.9 0 0 1-.9.9H6.5a2 2 0 0 1-2-2v-7.78h-.78a1.2 1.2 0 0 1-.77-2.12l8.2-6.85Z" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" {...sfStroke}>
+        <path d="M3.5 10.5 12 3.4l8.5 7.1" />
+        <path d="M5.5 9.5v9.8a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7V9.5" />
+        <path d="M9.75 21v-5.5a1.25 1.25 0 0 1 1.25-1.25h2a1.25 1.25 0 0 1 1.25 1.25V21" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/tv',
+    rotulo: 'Ao vivo',
+    prefixos: ['/tv/'],
+    icone: (on) => on ? (
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path fillRule="evenodd" clipRule="evenodd" d="M4.8 4.2h14.4A2.8 2.8 0 0 1 22 7v8.8a2.8 2.8 0 0 1-2.8 2.8H4.8A2.8 2.8 0 0 1 2 15.8V7a2.8 2.8 0 0 1 2.8-2.8Zm5.45 4.45a.85.85 0 0 0-1.25.75v4a.85.85 0 0 0 1.25.75l3.7-2a.85.85 0 0 0 0-1.5l-3.7-2Z" />
+        <rect x="7.5" y="20" width="9" height="1.8" rx="0.9" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" {...sfStroke}>
+        <rect x="2.5" y="4.5" width="19" height="13.5" rx="2.6" />
+        <path d="M10 8.9 15 11.25 10 13.6V8.9Z" fill="currentColor" stroke="none" />
+        <path d="M8 21h8" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/eventos',
+    rotulo: 'Jogos',
+    prefixos: ['/goal'],
+    icone: (on) => on ? (
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path fillRule="evenodd" clipRule="evenodd" d="M12 2.25a9.75 9.75 0 1 0 0 19.5 9.75 9.75 0 0 0 0-19.5Zm0 3.7 3.85 2.8-1.47 4.52H9.62L8.15 8.75 12 5.95Z" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" {...sfStroke}>
+        <circle cx="12" cy="12" r="9.2" />
+        <path d="m12 6.8 4 2.9-1.5 4.7H9.5L8 9.7l4-2.9Z" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/movies',
+    rotulo: 'On Demand',
+    icone: (on) => on ? (
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path fillRule="evenodd" clipRule="evenodd" d="M5.2 3.2h13.6A2.6 2.6 0 0 1 21.4 5.8v12.4a2.6 2.6 0 0 1-2.6 2.6H5.2a2.6 2.6 0 0 1-2.6-2.6V5.8a2.6 2.6 0 0 1 2.6-2.6Zm5.05 5.45a.85.85 0 0 0-1.25.75v5.2a.85.85 0 0 0 1.25.75l4.75-2.6a.85.85 0 0 0 0-1.5l-4.75-2.6Z" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 24 24" {...sfStroke}>
+        <rect x="3" y="3.5" width="18" height="17" rx="3" />
+        <path d="M10 9.1 15.2 12 10 14.9V9.1Z" fill="currentColor" stroke="none" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/boost',
+    rotulo: 'Boost',
+    icone: (on) => (
+      <svg viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={on ? 1.4 : 1.9} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M13.2 2.4 4.3 13.3h6.6l-1.1 8.3 9.9-11.2h-6.6l.1-8Z" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/plan',
+    rotulo: 'Planos',
+    prefixos: ['/loja'],
+    icone: (on) => (
+      <svg viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={on ? 1.4 : 1.9} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 2.5 14.4 8.6l6.1 2.4-6.1 2.4L12 19.5l-2.4-6.1-6.1-2.4 6.1-2.4L12 2.5Z" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/favoritos',
+    rotulo: 'Favoritos',
+    icone: (on) => (
+      <svg viewBox="0 0 24 24" fill={on ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={on ? 1.4 : 1.9} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 20.6S3.8 15.5 3.8 9.6A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.2 3c0 5.9-8.2 11-8.2 11Z" />
+      </svg>
+    ),
+  },
+  {
+    rota: '/radios',
+    rotulo: 'Rádios',
+    icone: (on) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.2 : 1.9} strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none" />
+        <path d="M8.5 8.5a5 5 0 0 0 0 7" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M5.6 5.6a9 9 0 0 0 0 12.8" />
+        <path d="M18.4 5.6a9 9 0 0 1 0 12.8" />
+      </svg>
+    ),
+  },
   {
     rota: '/app',
-    rotulo: 'Baixar app',
+    rotulo: 'App',
     destacada: true,
-    icone: (
-      <svg viewBox="0 0 24 24" {...tr}>
-        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-        <polyline points="7 10 12 15 17 10" />
-        <line x1="12" y1="15" x2="12" y2="3" />
+    icone: (on) => (
+      <svg viewBox="0 0 24 24" fill={on ? 'rgba(255,255,255,0.18)' : 'none'} stroke="currentColor" strokeWidth={on ? 2.1 : 1.9} strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" />
+        <path d="M12 8v6.5m0 0-2.8-2.8M12 14.5l2.8-2.8" fill="none" />
       </svg>
     ),
   },
@@ -73,6 +177,7 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
   const zerar = useRef<ReturnType<typeof setTimeout> | null>(null);
   const trilho = useRef<HTMLElement>(null);
   const [capsula, setCapsula] = useState<{ x: number; w: number } | null>(null);
+  const [hoverCapsula, setHoverCapsula] = useState<{ x: number; w: number } | null>(null);
 
   // O nav bar só auto-esconde quando um player estiver sendo usado (/tv ou autoHide=true).
   // Fora isso (catálogos, início, busca, eventos, favoritos, rádios, etc.), ele fica fixo e visível na tela.
@@ -224,24 +329,49 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
           {isAdultUnlocked && <em className="adult-badge">+18</em>}
         </button>
 
-        <nav className="barra-abas" ref={trilho} aria-label="Seções">
-          {capsula && <span className="barra-capsula" style={{ transform: `translateX(${capsula.x}px)`, width: capsula.w }} />}
-          {ABAS.map((a, i) => (
-            <button
-              key={a.rota}
-              className={`${ativa(a, pathname) ? 'on' : ''} ${a.destacada ? 'destacada' : ''}`}
-              data-ativa={ativa(a, pathname) ? '1' : '0'}
-              onClick={(e) => {
-                navigate(a.rota);
-                (e.currentTarget as HTMLElement)?.blur();
-              }}
-              title={`${a.rotulo} (Alt+${i + 1})`}
-            >
-              {a.icone}
-              <span>{a.rotulo}</span>
-              {a.destacada && <span className="barra-aba-dot" aria-hidden="true" />}
-            </button>
-          ))}
+        <nav
+          className="barra-abas"
+          ref={trilho}
+          aria-label="Seções"
+          onMouseLeave={() => setHoverCapsula(null)}
+        >
+          {hoverCapsula && (
+            <span
+              className="barra-capsula-hover"
+              style={{ transform: `translate3d(${hoverCapsula.x}px, 0, 0)`, width: hoverCapsula.w }}
+              aria-hidden="true"
+            />
+          )}
+          {capsula && (
+            <span
+              className="barra-capsula"
+              style={{ transform: `translate3d(${capsula.x}px, 0, 0)`, width: capsula.w }}
+              aria-hidden="true"
+            />
+          )}
+          {ABAS.map((a, i) => {
+            const isAtiva = ativa(a, pathname);
+            return (
+              <button
+                key={a.rota}
+                className={`${isAtiva ? 'on' : ''} ${a.destacada ? 'destacada' : ''}`}
+                data-ativa={isAtiva ? '1' : '0'}
+                onMouseEnter={(e) => {
+                  const el = e.currentTarget;
+                  setHoverCapsula({ x: el.offsetLeft, w: el.offsetWidth });
+                }}
+                onClick={(e) => {
+                  navigate(a.rota);
+                  (e.currentTarget as HTMLElement)?.blur();
+                }}
+                title={`${a.rotulo} (Alt+${i + 1})`}
+              >
+                <span className="barra-aba-icone" aria-hidden="true">{a.icone(isAtiva)}</span>
+                <span className="barra-aba-texto">{a.rotulo}</span>
+                {a.destacada && <span className="barra-aba-dot" aria-hidden="true" />}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="barra-direita">
@@ -295,7 +425,7 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
             title="Ajustes (Alt+8)"
             aria-label="Ajustes"
           >
-            <svg viewBox="0 0 24 24" {...tr}>
+            <svg viewBox="0 0 24 24" {...sfStroke}>
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
             </svg>
