@@ -321,3 +321,73 @@
 @keyframes eq { 0%, 100% { height: 20%; } 50% { height: 100%; } }
 .sem-lista-acao.secundaria { background: rgba(255, 255, 255, 0.14); color: #fff; margin-left: 10px; }
 .sem-lista-acao.secundaria:hover, .sem-lista-acao.secundaria:focus-visible { background: rgba(255, 255, 255, 0.24); }
+
+/* ---------- Shimmer estilo iOS 18 (skeletons e capas carregando) ---------- */
+.skeleton,
+.cartao-capa-img,
+.cartao-largo-logo {
+  background-color: rgba(255, 255, 255, 0.055);
+  background-image: linear-gradient(
+    105deg,
+    transparent 0%,
+    transparent 35%,
+    rgba(255, 255, 255, 0.11) 50%,
+    transparent 65%,
+    transparent 100%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation: shimmerIos 1.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes shimmerIos {
+  0% { background-position: 160% 0; }
+  100% { background-position: -60% 0; }
+}
+
+.cartao-capa-img img,
+.cartao-largo-logo img {
+  animation: imagemEntra 0.45s ease both;
+}
+
+@keyframes imagemEntra {
+  from { opacity: 0; transform: scale(1.02); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.skeleton-cartao-capa {
+  flex: 0 0 auto;
+  width: 210px;
+  aspect-ratio: 2 / 3;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.skeleton-cartao-largo {
+  flex: 0 0 auto;
+  width: 300px;
+  height: 178px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.skeleton-titulo-fileira {
+  width: 190px;
+  height: 24px;
+  border-radius: 999px;
+}
+.skeleton-selo { width: 120px; height: 24px; border-radius: 999px; margin-bottom: 14px; }
+.skeleton-titulo { width: min(460px, 78%); height: 52px; border-radius: 16px; margin-bottom: 16px; }
+.skeleton-linha { width: min(340px, 62%); height: 18px; border-radius: 999px; margin-bottom: 22px; }
+.skeleton-botao { width: 168px; height: 50px; border-radius: 999px; }
+
+@media (max-width: 768px) {
+  .skeleton-cartao-capa { width: 164px; }
+  .skeleton-cartao-largo { width: 256px; height: 150px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .cartao-capa-img,
+  .cartao-largo-logo { animation: none; }
+  .cartao-capa-img img,
+  .cartao-largo-logo img { animation: none; }
+}

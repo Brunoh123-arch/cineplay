@@ -734,6 +734,7 @@ if (noSite && window.location.hash.startsWith('#/')) {
 const Roteador = noSite ? BrowserRouter : HashRouter;
 
 import { iniciarEmojisApple } from './utils/appleEmojis';
+import { destaques as aquecerCatalogo } from './services/vodService';
 
 function App() {
   useEffect(() => {
@@ -741,6 +742,8 @@ function App() {
     try {
       localStorage.removeItem('saimo-upscaling');
     } catch { /* ignore */ }
+    // Aquece o catálogo em segundo plano: quando a Home ou o On Demand abrirem, já está pronto.
+    void aquecerCatalogo().catch(() => { /* a tela tenta de novo sozinha */ });
     return iniciarEmojisApple();
   }, []);
 

@@ -33,6 +33,7 @@ import {
   tituloDoId,
   colecao,
   destaques,
+  destaquesEmMemoria,
   chaveDeDeduplicacao,
   episodios,
   generos as lerGeneros,
@@ -71,6 +72,7 @@ import {
   contem as ehFavorito,
 } from '../services/vodFavoritos';
 import { carregarDetalhes, detalheDe, faixasDeAno, type Detalhes } from '../services/infoDosTitulos';
+import { FileiraSkeleton } from './Telas';
 import './VodCatalog.css';
 
 export type Secao = 'filmes' | 'series' | 'netflix' | '2026' | 'animes' | 'doramas' | 'extra';
@@ -244,14 +246,14 @@ export function VodCatalog({
   useEffect(() => aoMudarFavoritos(() => setMarcaFav((n) => n + 1)), []);
 
   // Catálogos e metadados
-  const [filasDestaque, setFilasDestaque] = useState<FilaDestaque[]>([]);
+  const [filasDestaque, setFilasDestaque] = useState<FilaDestaque[]>(() => destaquesEmMemoria() ?? []);
   const [generos, setGeneros] = useState<Generos | null>(null);
   const [gavetas, setGavetas] = useState<Gaveta[]>([]);
   const [todosFilmes, setTodosFilmes] = useState<Achado[]>([]);
   const [todasSeries, setTodasSeries] = useState<Achado[]>([]);
   const [animesColecao, setAnimesColecao] = useState<SerieColecao[]>([]);
   const [doramasColecao, setDoramasColecao] = useState<SerieColecao[]>([]);
-  const [carregandoDados, setCarregandoDados] = useState(true);
+  const [carregandoDados, setCarregandoDados] = useState(() => !destaquesEmMemoria());
 
   // Item atualmente sob o cursor do mouse para o Hero Destaque
   const [itemSobMouse, setItemSobMouse] = useState<ItemDestaque | null>(null);
@@ -1494,6 +1496,14 @@ export function VodCatalog({
               aoAbrir={abrirItemDestaque}
               aoPassar={passarItem}
             />
+          )}
+
+          {carregandoDados && filasDestaque.length === 0 && (
+            <>
+              <FileiraSkeleton />
+              <FileiraSkeleton />
+              <FileiraSkeleton />
+            </>
           )}
 
           {/* Destaques do catálogo (Filtrados por seção ou todos) */}

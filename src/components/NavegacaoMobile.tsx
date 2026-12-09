@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { EventsModal } from './EventsModal';
+import { useScrollDirecao } from '../hooks/useScrollDirecao';
 import './NavegacaoMobile.css';
 
 /*
@@ -91,6 +92,7 @@ export function NavegacaoMobile() {
   const { pathname } = useLocation();
   const [eventos, setEventos] = useState(false);
   const navRef = useRef<HTMLElement>(null);
+  const escondida = useScrollDirecao();
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -105,7 +107,7 @@ export function NavegacaoMobile() {
 
   return (
     <>
-      <nav className="navegacao-mobile" ref={navRef} aria-label="Seções">
+      <nav className={`navegacao-mobile${escondida ? ' escondida' : ''}`} ref={navRef} aria-label="Seções">
         {pill && (
           <span
             className="navegacao-mobile-pill"

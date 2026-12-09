@@ -7,13 +7,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Abertura } from '../components/Abertura';
 import { BarraTopo } from '../components/BarraTopo';
-import { CartaoCapa, CartaoLargo, Fileira, Heroi, SemLista } from '../components/Telas';
+import { CartaoCapa, CartaoLargo, FileiraSkeleton, Fileira, Heroi, SemLista } from '../components/Telas';
 import { useCanais } from '../hooks/useCanais';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useListas } from '../services/listas';
 import { lista as listaAndamento } from '../services/continuar';
 import { getCurrentProgram, onEPGUpdate } from '../services/epgService';
-import { destaques, type FilaDestaque, type ItemDestaque } from '../services/vodService';
+import { destaques, destaquesEmMemoria, type FilaDestaque, type ItemDestaque } from '../services/vodService';
 import { ROTULO_TIPO, useAbrirVod, useHeroiVod } from './compartilhado';
 import { CHAVE_AO_INICIAR } from './Ajustes';
 import { alternar as alternarVodFav, aoMudar as aoMudarVodFav, contem as contemVodFav, lista as vodFavoritos } from '../services/vodFavoritos';
@@ -29,14 +29,23 @@ export function Inicio() {
   const perfil = usePerfilAtivo();
   const canais = useCanais();
   const links = useListas();
-  const [filas, setFilas] = useState<FilaDestaque[]>([]);
+  const [filas, setFilas] = useState<FilaDestaque[]>(() => destaquesEmMemoria() ?? []);
+  const [carregandoFilas, setCarregandoFilas] = useState(() => !destaquesEmMemoria());
   const [favoritos] = useLocalStorage<string[]>('tv-favorites', []);
   const [tic, tique] = useState(0);
   const [sob, setSob] = useState<ItemDestaque | null>(null);
   const [vodFav, setVodFav] = useState(vodFavoritos);
   const [andamento, setAndamento] = useState(listaAndamento);
 
-  useEffect(() => { void destaques().then(setFilas); }, []);
+  useEffect(() => {
+    let vivo = true;
+    void destaques().then((f) => {
+      if (!vivo) return;
+      setFilas(f);
+      setCarregandoFilas(false);
+    });
+    return () => { vivo = false; };
+  }, []);
 
   // Reage instantaneamente ao trocar de perfil na barra do topo.
   useEffect(() => {
@@ -217,6 +226,14 @@ export function Inicio() {
               rotulo={ROTULO_TIPO[i.tipo]} aoAbrir={() => abrirVod(i)} aoPassar={() => setSob(i)} />
           ))}
         </Fileira>
+      )}
+
+      {carregandoFilas && links.filmes && (
+        <>
+          <FileiraSkeleton />
+          <FileiraSkeleton />
+          <FileiraSkeleton largo />
+        </>
       )}
 
       {filas.map((fila) => (

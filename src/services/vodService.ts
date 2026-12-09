@@ -591,6 +591,11 @@ function extrairLetra(titulo: string): string {
   return /^[A-Z]$/.test(primeira) ? primeira : '#';
 }
 
+/** Fileiras já montadas nesta sessão: a Home abre com elas na hora, sem esperar a rede. */
+export function destaquesEmMemoria(): FilaDestaque[] | null {
+  return filasEmMemoria;
+}
+
 export async function destaques(): Promise<FilaDestaque[]> {
   sincronizar();
   if (filasEmMemoria) return filasEmMemoria;

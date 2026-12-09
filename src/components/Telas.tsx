@@ -18,7 +18,18 @@ export interface Destaque {
 }
 
 export function Heroi({ item, acoes }: { item: Destaque | null; acoes?: ReactNode }) {
-  if (!item) return <div className="heroi heroi-vazio" />;
+  if (!item) {
+    return (
+      <section className="heroi heroi-vazio" aria-busy="true">
+        <div className="heroi-texto">
+          <div className="skeleton skeleton-selo" />
+          <div className="skeleton skeleton-titulo" />
+          <div className="skeleton skeleton-linha" />
+          <div className="skeleton skeleton-botao" />
+        </div>
+      </section>
+    );
+  }
   const imagem = item.fundo || item.capa;
   return (
     <section className="heroi">
@@ -72,6 +83,22 @@ export function Fileira({ titulo, children, aoVerTodos, rotuloVerTodos = 'Ver to
         {borda.esq && <button className="fileira-seta esq" onClick={() => rolar(-1)} aria-label="Anterior">‹</button>}
         <div className="fileira-trilho" ref={trilho} onScroll={medir}>{children}</div>
         {borda.dir && <button className="fileira-seta dir" onClick={() => rolar(1)} aria-label="Próximo">›</button>}
+      </div>
+    </section>
+  );
+}
+
+/** Fileira de placeholders com shimmer enquanto o catálogo chega. */
+export function FileiraSkeleton({ largo = false, quantidade = 10 }: { largo?: boolean; quantidade?: number }) {
+  return (
+    <section className="fileira" aria-busy="true" aria-hidden="true">
+      <header><div className="skeleton skeleton-titulo-fileira" /></header>
+      <div className="fileira-corpo">
+        <div className="fileira-trilho">
+          {Array.from({ length: quantidade }, (_, i) => (
+            <div key={i} className={largo ? 'skeleton skeleton-cartao-largo' : 'skeleton skeleton-cartao-capa'} />
+          ))}
+        </div>
       </div>
     </section>
   );

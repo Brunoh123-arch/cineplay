@@ -26,6 +26,16 @@
       inset 0 -1px 0 rgba(0, 0, 0, 0.3);
     backdrop-filter: blur(36px) saturate(210%);
     -webkit-backdrop-filter: blur(36px) saturate(210%);
+    transition:
+      transform 0.46s cubic-bezier(0.22, 1.2, 0.36, 1),
+      opacity 0.3s ease;
+  }
+
+  /* Rolando para baixo: o dock desce e some; rolando para cima, sobe de volta. */
+  .navegacao-mobile.escondida {
+    transform: translateY(calc(100% + 28px));
+    opacity: 0;
+    pointer-events: none;
   }
 
   .navegacao-mobile-pill {

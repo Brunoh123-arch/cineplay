@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAdultMode } from '../contexts/adultoContexto';
 import { assinar, atual as atualRadio, parar as pararRadio } from '../services/radioPlayer';
 import { MenuPerfil } from './MenuPerfil';
+import { useScrollDirecao } from '../hooks/useScrollDirecao';
 import './AppHeader.css';
 import './BarraTopo.css';
 
@@ -250,7 +251,11 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
     }
   }, [pathname, deveAutoEsconder]);
 
-  const isVisivel = visibleProp === false ? false : (deveAutoEsconder ? (pedePin || mouseNoTopo || focoDentro) : true);
+  const rolandoParaBaixo = useScrollDirecao();
+  const isVisivel = visibleProp === false
+    ? false
+    : (deveAutoEsconder ? (pedePin || mouseNoTopo || focoDentro) : true)
+      && (pedePin || focoDentro || !rolandoParaBaixo);
 
   useEffect(() => {
     if (!isVisivel) {
