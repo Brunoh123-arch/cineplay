@@ -423,7 +423,7 @@
 @media (max-width: 768px) {
   /* No mobile, o botão flutua logo acima da barra inferior de navegação */
   .saimo-doacao-trigger {
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     right: 14px;
     padding: 7px 12px;
     font-size: 12px;

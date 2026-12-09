@@ -28,6 +28,31 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
+@media (max-width: 768px) {
+  .menu-perfil-btn {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    background: transparent;
+    border: 0;
+  }
+  .menu-perfil-btn:hover {
+    transform: none;
+    background: rgba(255, 255, 255, 0.1);
+  }
+  .menu-perfil-avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+  .menu-perfil-kids-tag {
+    display: none;
+  }
+}
+
 .menu-perfil-avatar {
   width: 28px;
   height: 28px;
