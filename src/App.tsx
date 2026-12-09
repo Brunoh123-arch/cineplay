@@ -733,12 +733,15 @@ if (noSite && window.location.hash.startsWith('#/')) {
 }
 const Roteador = noSite ? BrowserRouter : HashRouter;
 
+import { iniciarEmojisApple } from './utils/appleEmojis';
+
 function App() {
   useEffect(() => {
     delete document.documentElement.dataset.upscaling;
     try {
       localStorage.removeItem('saimo-upscaling');
     } catch { /* ignore */ }
+    return iniciarEmojisApple();
   }, []);
 
   return (

@@ -595,17 +595,127 @@ export async function destaques(): Promise<FilaDestaque[]> {
   sincronizar();
   if (filasEmMemoria) return filasEmMemoria;
 
-  const [textoDestaques, textoNovidades] = await Promise.all([
+  const [textoDestaques, textoNovidades, textoBusca, mapaGeneros] = await Promise.all([
     arquivo('destaques.txt'),
     arquivo('novidades.json'),
+    indiceBusca ? Promise.resolve(indiceBusca) : arquivo('busca.txt'),
+    generos().catch(() => null),
   ]);
+  if (textoBusca && !indiceBusca) indiceBusca = textoBusca;
 
-  if (!textoDestaques && !textoNovidades) return [];
+  if (!textoDestaques && !textoNovidades && !textoBusca) return [];
 
   const filas: FilaDestaque[] = [];
   const vistosGlobal = new Set<string>();
+  const filmes2026: ItemDestaque[] = [];
+  const series2026: ItemDestaque[] = [];
+  const recemAdicionados: ItemDestaque[] = [];
+  const seriesNovas: ItemDestaque[] = [];
 
-  // 1. Registrar filmes e séries da Netflix, Sagas e Séries Premiadas na desduplicação global
+  // 1. Coleta primeiro os lançamentos de 2026 de novidades.json (já vêm com capa oficial)
+  if (textoNovidades) {
+    try {
+      const novidades = JSON.parse(textoNovidades);
+      const capaBase = novidades.capa || 'https://image.tmdb.org/t/p/w342';
+
+      for (const r of novidades.rodadas || []) {
+        for (const ad of r.adicionados || []) {
+          if (!ad.t || !ad.capa) continue;
+          const tipoItem = ad.tp || 'f';
+          const chave = `${tipoItem}|${chaveDeDeduplicacao(ad.t)}`;
+          if (vistosGlobal.has(chave)) continue;
+          vistosGlobal.add(chave);
+
+          const item: ItemDestaque = {
+            tipo: tipoItem,
+            titulo: ad.t,
+            letra: extrairLetra(ad.t),
+            ano: ad.ano || '',
+            capa: ad.capa.startsWith('http') ? ad.capa : `${capaBase}${ad.capa}`,
+          };
+
+          if (ad.ano === '2026' || ad.t.includes('2026')) {
+            if (tipoItem === 's') {
+              if (series2026.length < 350) series2026.push(item);
+            } else {
+              if (filmes2026.length < 550) filmes2026.push(item);
+            }
+          } else if (tipoItem === 's') {
+            if (seriesNovas.length < 250) seriesNovas.push(item);
+          } else {
+            if (recemAdicionados.length < 250) recemAdicionados.push(item);
+          }
+        }
+
+        for (const at of r.atualizados || []) {
+          if (!at.t || !at.capa) continue;
+          const tipoItem = at.tp || 's';
+          const chave = `${tipoItem}|${chaveDeDeduplicacao(at.t)}`;
+          if (vistosGlobal.has(chave)) continue;
+          vistosGlobal.add(chave);
+
+          const item: ItemDestaque = {
+            tipo: tipoItem,
+            titulo: at.t,
+            letra: extrairLetra(at.t),
+            ano: at.ano || '',
+            capa: at.capa.startsWith('http') ? at.capa : `${capaBase}${at.capa}`,
+          };
+          if (at.ano === '2026' || at.t.includes('2026')) {
+            if (series2026.length < 350) series2026.push(item);
+          } else {
+            if (seriesNovas.length < 250) seriesNovas.push(item);
+          }
+        }
+      }
+    } catch {
+      // Segue para busca.txt e destaques.txt se novidades.json falhar
+    }
+  }
+
+  // 2. Expande filmes e séries de 2026 direto do acervo completo (busca.txt + capas de generos)
+  if (textoBusca && mapaGeneros) {
+    for (const linha of textoBusca.split('\n')) {
+      const campos = linha.split('\t');
+      if (campos.length < 3) continue;
+      const titulo = campos[0];
+      const ehSerie = campos[1] === 's';
+      const letra = campos[2];
+      const ano = (campos[3] ?? '').trim();
+      if (ano !== '2026' && !titulo.includes('(2026)')) continue;
+
+      const tipoItem = ehSerie ? 's' : 'f';
+      const chave = `${tipoItem}|${chaveDeDeduplicacao(titulo)}`;
+      if (vistosGlobal.has(chave)) continue;
+
+      const capa = capaDaFicha(mapaGeneros, titulo, ehSerie) || '';
+      if (!capa) continue;
+
+      vistosGlobal.add(chave);
+      const item: ItemDestaque = {
+        tipo: tipoItem,
+        titulo,
+        letra,
+        ano: ano || '2026',
+        capa,
+      };
+      if (ehSerie) {
+        if (series2026.length < 350) series2026.push(item);
+      } else {
+        if (filmes2026.length < 550) filmes2026.push(item);
+      }
+    }
+  }
+
+  // 3. Coloca Lançamentos 2026 (Filmes e Séries) em destaque no topo das fileiras
+  if (filmes2026.length >= 4) {
+    filas.push({ titulo: 'Lançamentos de Cinema 2026 🚀', itens: filmes2026 });
+  }
+  if (series2026.length >= 2) {
+    filas.push({ titulo: 'Novas Séries de 2026 🍿', itens: series2026 });
+  }
+
+  // 4. Registrar filmes e séries da Netflix, Sagas e Séries Premiadas na desduplicação global
   for (const n of ITENS_NETFLIX_CURADOS) {
     vistosGlobal.add(`${n.tipo}|${chaveDeDeduplicacao(n.titulo)}`);
   }
@@ -621,80 +731,11 @@ export async function destaques(): Promise<FilaDestaque[]> {
   }
   filas.push({ titulo: 'Séries Aclamadas & HBO/Max 🏆', itens: ITENS_SERIES_PREMIADAS });
 
-  // 2. Processar Novidades Recentes (sem repetir nada da Netflix, Sagas ou entre si)
-  if (textoNovidades) {
-    try {
-      const novidades = JSON.parse(textoNovidades);
-      const capaBase = novidades.capa || 'https://image.tmdb.org/t/p/w342';
-      const recemAdicionados: ItemDestaque[] = [];
-      const filmes2026: ItemDestaque[] = [];
-      const series2026: ItemDestaque[] = [];
-      const seriesNovas: ItemDestaque[] = [];
-
-      for (const r of novidades.rodadas || []) {
-        for (const ad of r.adicionados || []) {
-          if (!ad.t || !ad.capa) continue;
-          const chave = `${ad.tp || 'f'}|${chaveDeDeduplicacao(ad.t)}`;
-          if (vistosGlobal.has(chave)) continue;
-          vistosGlobal.add(chave);
-
-          const item: ItemDestaque = {
-            tipo: ad.tp || 'f',
-            titulo: ad.t,
-            letra: extrairLetra(ad.t),
-            ano: ad.ano || '',
-            capa: ad.capa.startsWith('http') ? ad.capa : `${capaBase}${ad.capa}`,
-          };
-
-          if (ad.ano === '2026' || ad.t.includes('2026')) {
-            if (ad.tp === 's') {
-              if (series2026.length < 100) series2026.push(item);
-            } else {
-              if (filmes2026.length < 300) filmes2026.push(item);
-            }
-          } else if (ad.tp === 's') {
-            if (seriesNovas.length < 250) seriesNovas.push(item);
-          } else {
-            if (recemAdicionados.length < 250) recemAdicionados.push(item);
-          }
-        }
-
-        for (const at of r.atualizados || []) {
-          if (!at.t || !at.capa) continue;
-          const chave = `${at.tp || 's'}|${chaveDeDeduplicacao(at.t)}`;
-          if (vistosGlobal.has(chave)) continue;
-          vistosGlobal.add(chave);
-
-          const item: ItemDestaque = {
-            tipo: at.tp || 's',
-            titulo: at.t,
-            letra: extrairLetra(at.t),
-            ano: at.ano || '',
-            capa: at.capa.startsWith('http') ? at.capa : `${capaBase}${at.capa}`,
-          };
-          if (at.ano === '2026' || at.t.includes('2026')) {
-            if (series2026.length < 100) series2026.push(item);
-          } else {
-            if (seriesNovas.length < 250) seriesNovas.push(item);
-          }
-        }
-      }
-
-      if (filmes2026.length >= 4) {
-        filas.push({ titulo: 'Lançamentos de Cinema 2026 🚀', itens: filmes2026 });
-      }
-      if (series2026.length >= 2) {
-        filas.push({ titulo: 'Novas Séries de 2026 🍿', itens: series2026 });
-      }
-      if (recemAdicionados.length >= 4) {
-        filas.push({ titulo: 'Recém-Adicionados no Acervo', itens: recemAdicionados });
-      }
-      if (seriesNovas.length >= 4) {
-        filas.push({ titulo: 'Séries com Novos Episódios', itens: seriesNovas });
-      }
-    } catch {
-      // Segue para destaques.txt se novidades.json falhar
-    }
+  if (recemAdicionados.length >= 4) {
+    filas.push({ titulo: 'Recém-Adicionados no Acervo ✨', itens: recemAdicionados });
+  }
+  if (seriesNovas.length >= 4) {
+    filas.push({ titulo: 'Séries com Novos Episódios 🔥', itens: seriesNovas });
   }
 
   // 3. Processar Destaques do arquivo destaques.txt (puxando mais itens únicos sem repetir)

@@ -518,4 +518,16 @@ body:has(.tv-page.deitado.tocando) .navegacao-mobile {
   display: none;
 }
 
+.apple-emoji {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.18em;
+  margin: 0 0.08em;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+
 
