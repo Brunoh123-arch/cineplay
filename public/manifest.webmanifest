@@ -1,6 +1,6 @@
 {
-  "name": "CinePlay",
-  "short_name": "CinePlay",
+  "name": "CinePlay+",
+  "short_name": "CinePlay+",
   "description": "Canais ao vivo, filmes e séries.",
   "start_url": "/home",
   "scope": "/",

@@ -104,6 +104,16 @@
   transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), width 0.28s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+.barra-logo-img {
+  height: 36px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  mix-blend-mode: lighten;
+  user-select: none;
+  pointer-events: none;
+}
+
 .barra-direita { display: flex; align-items: center; gap: 6px; }
 .barra-discord {
   width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;

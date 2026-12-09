@@ -214,12 +214,13 @@ export const BarraTopo = memo(function BarraTopo({ visible: visibleProp, autoHid
           }, 300);
         }}
       >
-        <button className="barra-logo" onClick={aoClicarLogo} aria-label="CinePlay — início">
-          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <path d="M5 8a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8Z" fill="#ffffff" />
-            <path d="M12 12l9 4-9 4V12Z" fill="#0a0a0c" />
-          </svg>
-          <span>Cine<b>Play</b></span>
+        <button className="barra-logo" onClick={aoClicarLogo} aria-label="CinePlay+ — início">
+          <img
+            src={`${import.meta.env.BASE_URL}icons/logo-cineplay-plus.png`}
+            alt="CinePlay+"
+            className="barra-logo-img"
+            draggable={false}
+          />
           {isAdultUnlocked && <em className="adult-badge">+18</em>}
         </button>
 

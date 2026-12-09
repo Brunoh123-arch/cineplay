@@ -154,20 +154,14 @@ export const AppHeader = memo(function AppHeader({
                 onClick={handleLogoClick}
                 data-focusable="true"
                 data-focus-key="header-logo"
+                aria-label="CinePlay+"
               >
-                <div className="logo-icon">
-                  <svg viewBox="0 0 32 32" fill="none">
-                    <path d="M5 8C5 6.34315 6.34315 5 8 5H24C25.6569 5 27 6.34315 27 8V21C27 22.6569 25.6569 24 24 24H8C6.34315 24 5 22.6569 5 21V8Z" fill="url(#logoGrad)" />
-                    <path d="M12 12L21 16L12 20V12Z" fill="white" />
-                    <defs>
-                      <linearGradient id="logoGrad" x1="5" y1="5" x2="27" y2="24" gradientUnits="userSpaceOnUse">
-                        <stop stopColor="#8B5CF6" />
-                        <stop offset="1" stopColor="#EC4899" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                </div>
-                <span className="logo-text">Cine<span>Play</span></span>
+                <img
+                  src={`${import.meta.env.BASE_URL}icons/logo-cineplay-plus.png`}
+                  alt="CinePlay+"
+                  style={{ height: 34, width: 'auto', display: 'block', objectFit: 'contain', mixBlendMode: 'lighten' }}
+                  draggable={false}
+                />
                 {isAdultUnlocked && <span className="adult-badge">+18</span>}
               </button>
             )}
