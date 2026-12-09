@@ -746,7 +746,14 @@ export async function destaques(): Promise<FilaDestaque[]> {
 
     const fechar = () => {
       if (titulo && itens.length) {
-        filas.push({ titulo, itens });
+        if (/2026/i.test(titulo)) {
+          for (const it of itens) {
+            if (it.tipo === 's') series2026.push(it);
+            else filmes2026.push(it);
+          }
+        } else if (itens.length >= 6) {
+          filas.push({ titulo, itens });
+        }
       }
       itens = [];
     };

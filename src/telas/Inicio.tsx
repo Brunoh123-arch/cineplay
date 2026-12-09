@@ -219,8 +219,8 @@ export function Inicio() {
         </Fileira>
       )}
 
-      {filas.map((fila, idxFila) => (
-        <Fileira key={fila.titulo} titulo={idxFila === 0 ? 'Em alta' : fila.titulo} aoVerTodos={() => navigate('/movies')} rotuloVerTodos="Ver tudo">
+      {filas.map((fila) => (
+        <Fileira key={fila.titulo} titulo={fila.titulo} aoVerTodos={() => navigate('/movies')} rotuloVerTodos="Ver tudo">
           {fila.itens.map((i) => (
             <CartaoCapa
               key={`${i.tipo}${i.titulo}${i.ano}`}
