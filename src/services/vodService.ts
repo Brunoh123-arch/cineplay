@@ -15,7 +15,7 @@
  */
 
 import { linkFilmes } from './listas';
-import { melhorMatch, posterUrl, type TmdbTipo } from './tmdbService';
+import { melhorMatch, posterUrl, TMDB_API_KEY, type TmdbTipo } from './tmdbService';
 import { peneirar as semDesligados } from './fontesDesativadas';
 
 
@@ -227,7 +227,7 @@ export async function series(letra: string): Promise<Serie[]> {
       ano,
       pedaco: Number(campos[2]) || 0,
       episodios: Number(campos[3]) || 0,
-      nomeCompleto: ano.trim() ? `${titulo} (${ano})` : titulo,
+      nomeCompleto: nomeComAno(titulo, ano),
     });
   }
   return out;
@@ -299,7 +299,7 @@ export async function buscar(termo: string): Promise<Achado[]> {
       serie: campos[1] === 's',
       letra: campos[2],
       ano,
-      nomeCompleto: ano.trim() ? `${campos[0]} (${ano})` : campos[0],
+      nomeCompleto: nomeComAno(campos[0], ano),
     });
     if (out.length >= 200) break;
   }
@@ -323,18 +323,29 @@ export async function todos(serie: boolean): Promise<Achado[]> {
   indiceBusca = texto;
 
   const out: Achado[] = [];
+  // Mesmo título e mesmo ano vindos de fontes diferentes viram um só (refilmagens de anos distintos ficam).
+  const posicao = new Map<string, number>();
   for (const linha of texto.split('\n')) {
     const campos = linha.split('\t');
     if (campos.length < 3) continue;
     if ((campos[1] === 's') !== serie) continue;
     const ano = campos[3] ?? '';
-    out.push({
+    const achado: Achado = {
       titulo: campos[0],
       serie,
       letra: campos[2],
       ano,
-      nomeCompleto: ano.trim() ? `${campos[0]} (${ano})` : campos[0],
-    });
+      nomeCompleto: nomeComAno(campos[0], ano),
+    };
+    const chave = `${chaveDeDeduplicacao(campos[0])}|${anoDoTitulo(campos[0], ano)}`;
+    const existente = posicao.get(chave);
+    if (existente !== undefined) {
+      // Entre duas cópias, vale a que traz o ano no próprio nome.
+      if (!/\(\d{4}\)/.test(out[existente].titulo) && /\(\d{4}\)/.test(campos[0])) out[existente] = achado;
+      continue;
+    }
+    posicao.set(chave, out.length);
+    out.push(achado);
   }
   return out;
 }
@@ -404,7 +415,7 @@ export async function colecao(tipo: ColecaoVod): Promise<SerieColecao[]> {
             ano: ano.trim(),
             tmdbId: tmdbId.trim(),
             episodios: [],
-            nomeCompleto: ano.trim() ? `${titulo.trim()} (${ano.trim()})` : titulo.trim(),
+            nomeCompleto: nomeComAno(titulo, ano),
           };
           out.push(atual);
           continue;
@@ -571,9 +582,23 @@ export const ITENS_SERIES_PREMIADAS: ItemDestaque[] = [
   { tipo: 's', titulo: 'Supernatural', letra: 'S', ano: '2005', capa: 'https://image.tmdb.org/t/p/w342/ygS9SupLrUdERIiSfAYu7EC6dmw.jpg' },
 ];
 
+/** Nome para exibir: acrescenta o ano só se o título ainda não o traz, para não virar "X (2023) (2023)". */
+function nomeComAno(titulo: string, ano: string): string {
+  const t = titulo.trim();
+  const a = ano.trim();
+  if (!a) return t;
+  return /\(\d{4}\)\s*$/.test(t) ? t : `${t} (${a})`;
+}
+
+/** Ano que o acervo declara para um título: o do nome tem prioridade sobre o campo à parte. */
+function anoDoTitulo(titulo: string, ano = ''): string {
+  const m = titulo.match(/\((\d{4})\)\s*$/);
+  return m ? m[1] : ano.trim();
+}
+
 export function chaveDeDeduplicacao(titulo: string): string {
   return titulo
-    .replace(/\s*\(\d{4}\)\s*$/g, '')
+    .replace(/\s*\(\d{4}\)/g, '')
     .replace(/\s*-\s*leg(endado)?/gi, '')
     .replace(/\s*-\s*dub(lado)?/gi, '')
     .normalize('NFD')
@@ -596,10 +621,65 @@ export function destaquesEmMemoria(): FilaDestaque[] | null {
   return filasEmMemoria;
 }
 
+interface NetflixTmdb {
+  tipo: 'f' | 's';
+  titulo: string;
+  original: string;
+  capa: string;
+}
+
+const CHAVE_NETFLIX_2026 = 'cineplay-netflix-2026-v1';
+const VALIDADE_NETFLIX_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Lançamentos de 2026 da Netflix no Brasil, direto do TMDB (provedor 8).
+ * Nunca rejeita: sem rede ou sem resposta, devolve lista vazia e a fileira simplesmente não aparece.
+ */
+async function netflix2026Tmdb(): Promise<NetflixTmdb[]> {
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_NETFLIX_2026) || 'null') as { t: number; itens: NetflixTmdb[] } | null;
+    if (salvo && Date.now() - salvo.t < VALIDADE_NETFLIX_MS && salvo.itens.length) return salvo.itens;
+  } catch { /* cache ilegível: refaz */ }
+
+  const alvos = [
+    { tipo: 'f' as const, rota: 'movie', filtroAno: 'primary_release_year', titulo: 'title', original: 'original_title' },
+    { tipo: 's' as const, rota: 'tv', filtroAno: 'first_air_date_year', titulo: 'name', original: 'original_name' },
+  ];
+  const pedidos: Promise<NetflixTmdb[]>[] = [];
+  for (const a of alvos) {
+    for (let pagina = 1; pagina <= 5; pagina++) {
+      const url = `https://api.themoviedb.org/3/discover/${a.rota}?api_key=${TMDB_API_KEY}&language=pt-BR`
+        + `&watch_region=BR&with_watch_providers=8&with_watch_monetization_types=flatrate`
+        + `&${a.filtroAno}=2026&sort_by=popularity.desc&page=${pagina}`;
+      pedidos.push(
+        fetch(url)
+          .then((r) => (r.ok ? r.json() : { results: [] }))
+          .then((j: { results?: Array<Record<string, string | null>> }) =>
+            (j.results ?? [])
+              .filter((x) => x.poster_path && x[a.titulo])
+              .map((x) => ({
+                tipo: a.tipo,
+                titulo: String(x[a.titulo]),
+                original: String(x[a.original] ?? ''),
+                capa: `https://image.tmdb.org/t/p/w342${x.poster_path}`,
+              })),
+          )
+          .catch(() => []),
+      );
+    }
+  }
+  const itens = (await Promise.all(pedidos)).flat();
+  if (itens.length) {
+    try { localStorage.setItem(CHAVE_NETFLIX_2026, JSON.stringify({ t: Date.now(), itens })); } catch { /* sem espaço: segue sem cache */ }
+  }
+  return itens;
+}
+
 export async function destaques(): Promise<FilaDestaque[]> {
   sincronizar();
   if (filasEmMemoria) return filasEmMemoria;
 
+  const netflixPromessa = netflix2026Tmdb();
   const [textoDestaques, textoNovidades, textoBusca, mapaGeneros] = await Promise.all([
     arquivo('destaques.txt'),
     arquivo('novidades.json'),
@@ -712,12 +792,64 @@ export async function destaques(): Promise<FilaDestaque[]> {
     }
   }
 
-  // 3. Coloca Lançamentos 2026 (Filmes e Séries) em destaque no topo das fileiras
-  if (filmes2026.length >= 4) {
-    filas.push({ titulo: 'Lançamentos de Cinema 2026 🚀', itens: filmes2026 });
+  // 2b. Netflix 2026: o que a Netflix lançou em 2026 (TMDB) e existe no acervo, com a capa oficial.
+  const netflixFilmes: ItemDestaque[] = [];
+  const netflixSeries: ItemDestaque[] = [];
+  if (textoBusca) {
+    const doTmdb = await Promise.race([
+      netflixPromessa,
+      new Promise<NetflixTmdb[]>((resolver) => { window.setTimeout(() => resolver([]), 6000); }),
+    ]);
+    if (doTmdb.length) {
+      const acervo = new Map<string, Array<{ titulo: string; letra: string; ano: string }>>();
+      for (const linha of textoBusca.split('\n')) {
+        const campos = linha.split('\t');
+        if (campos.length < 3) continue;
+        const chaveAcervo = `${campos[1] === 's' ? 's' : 'f'}|${chaveDeDeduplicacao(campos[0])}`;
+        const lista = acervo.get(chaveAcervo) ?? [];
+        lista.push({ titulo: campos[0], letra: campos[2], ano: anoDoTitulo(campos[0], campos[3] ?? '') });
+        acervo.set(chaveAcervo, lista);
+      }
+      const jaNetflix = new Set<string>();
+      for (const n of doTmdb) {
+        const candidatos = [n.titulo, n.original]
+          .filter(Boolean)
+          .flatMap((t) => acervo.get(`${n.tipo}|${chaveDeDeduplicacao(t)}`) ?? []);
+        // Só vale a versão de 2026 (ou sem ano declarado): evita casar com refilmagens antigas.
+        const achado = candidatos.find((c) => c.ano === '2026') ?? candidatos.find((c) => !c.ano);
+        if (!achado) continue;
+        const chave = `${n.tipo}|${chaveDeDeduplicacao(achado.titulo)}`;
+        if (jaNetflix.has(chave)) continue;
+        jaNetflix.add(chave);
+        (n.tipo === 's' ? netflixSeries : netflixFilmes).push({
+          tipo: n.tipo,
+          titulo: achado.titulo,
+          letra: achado.letra,
+          ano: '2026',
+          capa: n.capa,
+        });
+      }
+    }
   }
-  if (series2026.length >= 2) {
-    filas.push({ titulo: 'Novas Séries de 2026 🍿', itens: series2026 });
+  const chavesNetflix = new Set(
+    [...netflixFilmes, ...netflixSeries].map((i) => `${i.tipo}|${chaveDeDeduplicacao(i.titulo)}`),
+  );
+  const fora = (i: ItemDestaque) => !chavesNetflix.has(`${i.tipo}|${chaveDeDeduplicacao(i.titulo)}`);
+  const filmes2026Limpos = filmes2026.filter(fora);
+  const series2026Limpas = series2026.filter(fora);
+
+  // 3. Netflix 2026 primeiro, depois os lançamentos de 2026 (sem repetir o que já está na Netflix)
+  if (netflixSeries.length >= 2) {
+    filas.push({ titulo: 'Netflix 2026: Séries 🔴', itens: netflixSeries });
+  }
+  if (netflixFilmes.length >= 2) {
+    filas.push({ titulo: 'Netflix 2026: Filmes 🔴', itens: netflixFilmes });
+  }
+  if (filmes2026Limpos.length >= 4) {
+    filas.push({ titulo: 'Lançamentos de Cinema 2026 🚀', itens: filmes2026Limpos });
+  }
+  if (series2026Limpas.length >= 2) {
+    filas.push({ titulo: 'Novas Séries de 2026 🍿', itens: series2026Limpas });
   }
 
   // 4. Registrar filmes e séries da Netflix, Sagas e Séries Premiadas na desduplicação global

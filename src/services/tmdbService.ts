@@ -10,7 +10,7 @@
  * para valer a pena costuma vencer.
  */
 
-const TMDB_API_KEY = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
+export const TMDB_API_KEY = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_MIN_SCORE = 10;
 
