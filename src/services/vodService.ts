@@ -114,6 +114,49 @@ function gaveta(letra: string): string {
  * já foi lido serve para o resto da visita: poupa a rede e faz voltar à mesma
  * letra abrir na hora.
  */
+/** Chave da semana ISO atual (ex: "2026-W52") — renova o catálogo automaticamente toda semana. */
+export function chaveSemanaAtual(agora = new Date()): string {
+  const d = new Date(Date.UTC(agora.getFullYear(), agora.getMonth(), agora.getDate()));
+  const dia = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dia);
+  const inicioAno = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const semana = Math.ceil((((d.getTime() - inicioAno.getTime()) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(semana).padStart(2, '0')}`;
+}
+
+/**
+ * Anos recentes em ordem decrescente: em dez/2026 ou jan–abr/2027 cobre ['2027', '2026'];
+ * a partir de mai/2027 vira ['2028', '2027'], sempre atualizado sem editar código.
+ */
+export function anosRecentes(agora = new Date()): string[] {
+  const ano = agora.getFullYear();
+  return agora.getMonth() < 4
+    ? [String(ano), String(ano - 1)]
+    : [String(ano + 1), String(ano)];
+}
+
+/** Rótulo curto para títulos e abas (ex: "2026/2027"). */
+export function rotuloAnosRecentes(agora = new Date()): string {
+  const lista = [...anosRecentes(agora)].sort();
+  return lista.join('/');
+}
+
+/** Verdadeiro se o item pertence a um dos anos recentes (ex: 2026 ou 2027). */
+export function ehAnoRecente(ano: string, titulo = ''): boolean {
+  const recentes = anosRecentes();
+  const a = (ano ?? '').trim();
+  if (a && recentes.includes(a)) return true;
+  return recentes.some((r) => titulo.includes(`(${r})`) || titulo.includes(r));
+}
+
+const ARQUIVOS_ATUALIZACAO_SEMANAL = new Set([
+  'indice.txt',
+  'busca.txt',
+  'destaques.txt',
+  'novidades.json',
+  'fichas.txt',
+]);
+
 function arquivo(nome: string): Promise<string | null> {
   // Sem endereço de filmes não se pede nada.
   const BASE = sincronizar();
@@ -121,7 +164,11 @@ function arquivo(nome: string): Promise<string | null> {
   const existente = arquivos.get(nome);
   if (existente) return existente;
 
-  const promessa = fetch(BASE + nome)
+  const urlFinal = ARQUIVOS_ATUALIZACAO_SEMANAL.has(nome)
+    ? `${BASE}${nome}?w=${chaveSemanaAtual()}`
+    : `${BASE}${nome}`;
+
+  const promessa = fetch(urlFinal)
     .then((r) => (r.ok ? r.text() : null))
     .catch(() => null)
     .then((texto) => {
@@ -283,27 +330,39 @@ function normalizar(texto: string): string {
 export async function buscar(termo: string): Promise<Achado[]> {
   const alvo = normalizar(termo);
   if (alvo.length < 2) return [];
+  const semArtigo = alvo.replace(/^(o|a|os|as|the|um|uma)\s+/, '').trim();
+  const alvoAlternativo = semArtigo !== alvo && semArtigo.length >= 2 ? semArtigo : '';
   sincronizar();
   const texto = indiceBusca ?? (await arquivo('busca.txt'));
   if (!texto) return [];
   indiceBusca = texto;
 
-  const out: Achado[] = [];
+  const diretos: Achado[] = [];
+  const alternativos: Achado[] = [];
+  const vistos = new Set<string>();
   for (const linha of texto.split('\n')) {
     const campos = linha.split('\t');
     if (campos.length < 3) continue;
     const ano = campos[3] ?? '';
-    if (!normalizar(`${campos[0]} ${ano}`).includes(alvo)) continue;
-    out.push({
+    const norm = normalizar(`${campos[0]} ${ano}`);
+    const bateuDireto = norm.includes(alvo);
+    const bateuAlt = !bateuDireto && Boolean(alvoAlternativo) && norm.includes(alvoAlternativo);
+    if (!bateuDireto && !bateuAlt) continue;
+    const chave = `${campos[1]}|${chaveDeDeduplicacao(campos[0])}|${anoDoTitulo(campos[0], ano)}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    const item: Achado = {
       titulo: campos[0],
       serie: campos[1] === 's',
       letra: campos[2],
       ano,
       nomeCompleto: nomeComAno(campos[0], ano),
-    });
-    if (out.length >= 200) break;
+    };
+    if (bateuDireto) diretos.push(item);
+    else alternativos.push(item);
+    if (diretos.length >= 200) break;
   }
-  return out;
+  return [...diretos, ...alternativos].slice(0, 200);
 }
 
 /**
@@ -597,15 +656,21 @@ function anoDoTitulo(titulo: string, ano = ''): string {
 }
 
 export function chaveDeDeduplicacao(titulo: string): string {
-  return titulo
+  const limpo = titulo
     .replace(/\s*\(\d{4}\)/g, '')
     .replace(/\s*-\s*leg(endado)?/gi, '')
     .replace(/\s*-\s*dub(lado)?/gi, '')
+    .trim();
+  const ascii = limpo
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '')
     .trim();
+  // Títulos em alfabetos não-latinos ou símbolos não podem virar chave vazia "" e colidir entre si.
+  if (ascii.length >= 2) return ascii;
+  const fallback = limpo.toLowerCase().replace(/\s+/g, '');
+  return fallback || ascii;
 }
 
 let filasEmMemoria: FilaDestaque[] | null = null;
@@ -625,52 +690,67 @@ interface NetflixTmdb {
   tipo: 'f' | 's';
   titulo: string;
   original: string;
+  ano: string;
   capa: string;
 }
 
-const CHAVE_NETFLIX_2026 = 'cineplay-netflix-2026-v1';
-const VALIDADE_NETFLIX_MS = 12 * 60 * 60 * 1000;
+const PREFIXO_NETFLIX_RECENTES = 'cineplay-netflix-recentes-';
+const VALIDADE_NETFLIX_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Lançamentos de 2026 da Netflix no Brasil, direto do TMDB (provedor 8).
- * Nunca rejeita: sem rede ou sem resposta, devolve lista vazia e a fileira simplesmente não aparece.
+ * Lançamentos recentes (ex: 2026/2027) da Netflix no Brasil, direto do TMDB (provedor 8).
+ * Renova automaticamente toda semana (chave ISO) e a cada 24h; nunca rejeita.
  */
-async function netflix2026Tmdb(): Promise<NetflixTmdb[]> {
+async function netflixRecentesTmdb(): Promise<NetflixTmdb[]> {
+  const semana = chaveSemanaAtual();
+  const chaveCache = `${PREFIXO_NETFLIX_RECENTES}${semana}`;
   try {
-    const salvo = JSON.parse(localStorage.getItem(CHAVE_NETFLIX_2026) || 'null') as { t: number; itens: NetflixTmdb[] } | null;
+    // Limpa caches de semanas antigas para não acumular lixo no localStorage.
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith(PREFIXO_NETFLIX_RECENTES) || k === 'cineplay-netflix-2026-v1') && k !== chaveCache) {
+        localStorage.removeItem(k);
+      }
+    }
+    const salvo = JSON.parse(localStorage.getItem(chaveCache) || 'null') as { t: number; itens: NetflixTmdb[] } | null;
     if (salvo && Date.now() - salvo.t < VALIDADE_NETFLIX_MS && salvo.itens.length) return salvo.itens;
   } catch { /* cache ilegível: refaz */ }
 
+  const anos = anosRecentes();
   const alvos = [
     { tipo: 'f' as const, rota: 'movie', filtroAno: 'primary_release_year', titulo: 'title', original: 'original_title' },
     { tipo: 's' as const, rota: 'tv', filtroAno: 'first_air_date_year', titulo: 'name', original: 'original_name' },
   ];
   const pedidos: Promise<NetflixTmdb[]>[] = [];
-  for (const a of alvos) {
-    for (let pagina = 1; pagina <= 5; pagina++) {
-      const url = `https://api.themoviedb.org/3/discover/${a.rota}?api_key=${TMDB_API_KEY}&language=pt-BR`
-        + `&watch_region=BR&with_watch_providers=8&with_watch_monetization_types=flatrate`
-        + `&${a.filtroAno}=2026&sort_by=popularity.desc&page=${pagina}`;
-      pedidos.push(
-        fetch(url)
-          .then((r) => (r.ok ? r.json() : { results: [] }))
-          .then((j: { results?: Array<Record<string, string | null>> }) =>
-            (j.results ?? [])
-              .filter((x) => x.poster_path && x[a.titulo])
-              .map((x) => ({
-                tipo: a.tipo,
-                titulo: String(x[a.titulo]),
-                original: String(x[a.original] ?? ''),
-                capa: `https://image.tmdb.org/t/p/w342${x.poster_path}`,
-              })),
-          )
-          .catch(() => []),
-      );
+  for (const ano of anos) {
+    for (const a of alvos) {
+      const paginas = ano === anos[anos.length - 1] ? 5 : 3;
+      for (let pagina = 1; pagina <= paginas; pagina++) {
+        const url = `https://api.themoviedb.org/3/discover/${a.rota}?api_key=${TMDB_API_KEY}&language=pt-BR`
+          + `&watch_region=BR&with_watch_providers=8&with_watch_monetization_types=flatrate`
+          + `&${a.filtroAno}=${ano}&sort_by=popularity.desc&page=${pagina}`;
+        pedidos.push(
+          fetch(url)
+            .then((r) => (r.ok ? r.json() : { results: [] }))
+            .then((j: { results?: Array<Record<string, string | null>> }) =>
+              (j.results ?? [])
+                .filter((x) => x.poster_path && x[a.titulo])
+                .map((x) => ({
+                  tipo: a.tipo,
+                  titulo: String(x[a.titulo]),
+                  original: String(x[a.original] ?? ''),
+                  ano,
+                  capa: `https://image.tmdb.org/t/p/w342${x.poster_path}`,
+                })),
+            )
+            .catch(() => []),
+        );
+      }
     }
   }
   const itens = (await Promise.all(pedidos)).flat();
   if (itens.length) {
-    try { localStorage.setItem(CHAVE_NETFLIX_2026, JSON.stringify({ t: Date.now(), itens })); } catch { /* sem espaço: segue sem cache */ }
+    try { localStorage.setItem(chaveCache, JSON.stringify({ t: Date.now(), itens })); } catch { /* sem espaço: segue sem cache */ }
   }
   return itens;
 }
@@ -679,7 +759,9 @@ export async function destaques(): Promise<FilaDestaque[]> {
   sincronizar();
   if (filasEmMemoria) return filasEmMemoria;
 
-  const netflixPromessa = netflix2026Tmdb();
+  const anos = anosRecentes();
+  const rotulo = rotuloAnosRecentes();
+  const netflixPromessa = netflixRecentesTmdb();
   const [textoDestaques, textoNovidades, textoBusca, mapaGeneros] = await Promise.all([
     arquivo('destaques.txt'),
     arquivo('novidades.json'),
@@ -692,12 +774,12 @@ export async function destaques(): Promise<FilaDestaque[]> {
 
   const filas: FilaDestaque[] = [];
   const vistosGlobal = new Set<string>();
-  const filmes2026: ItemDestaque[] = [];
-  const series2026: ItemDestaque[] = [];
+  const filmesRecentes: ItemDestaque[] = [];
+  const seriesRecentes: ItemDestaque[] = [];
   const recemAdicionados: ItemDestaque[] = [];
   const seriesNovas: ItemDestaque[] = [];
 
-  // 1. Coleta primeiro os lançamentos de 2026 de novidades.json (já vêm com capa oficial)
+  // 1. Coleta primeiro os lançamentos recentes (ex: 2026/2027) de novidades.json (já vêm com capa oficial)
   if (textoNovidades) {
     try {
       const novidades = JSON.parse(textoNovidades);
@@ -711,19 +793,20 @@ export async function destaques(): Promise<FilaDestaque[]> {
           if (vistosGlobal.has(chave)) continue;
           vistosGlobal.add(chave);
 
+          const anoDetectado = anoDoTitulo(ad.t, ad.ano || '');
           const item: ItemDestaque = {
             tipo: tipoItem,
             titulo: ad.t,
             letra: extrairLetra(ad.t),
-            ano: ad.ano || '',
+            ano: anoDetectado || ad.ano || '',
             capa: ad.capa.startsWith('http') ? ad.capa : `${capaBase}${ad.capa}`,
           };
 
-          if (ad.ano === '2026' || ad.t.includes('2026')) {
+          if (ehAnoRecente(anoDetectado, ad.t)) {
             if (tipoItem === 's') {
-              if (series2026.length < 350) series2026.push(item);
+              if (seriesRecentes.length < 350) seriesRecentes.push(item);
             } else {
-              if (filmes2026.length < 550) filmes2026.push(item);
+              if (filmesRecentes.length < 550) filmesRecentes.push(item);
             }
           } else if (tipoItem === 's') {
             if (seriesNovas.length < 250) seriesNovas.push(item);
@@ -739,15 +822,16 @@ export async function destaques(): Promise<FilaDestaque[]> {
           if (vistosGlobal.has(chave)) continue;
           vistosGlobal.add(chave);
 
+          const anoDetectado = anoDoTitulo(at.t, at.ano || '');
           const item: ItemDestaque = {
             tipo: tipoItem,
             titulo: at.t,
             letra: extrairLetra(at.t),
-            ano: at.ano || '',
+            ano: anoDetectado || at.ano || '',
             capa: at.capa.startsWith('http') ? at.capa : `${capaBase}${at.capa}`,
           };
-          if (at.ano === '2026' || at.t.includes('2026')) {
-            if (series2026.length < 350) series2026.push(item);
+          if (ehAnoRecente(anoDetectado, at.t)) {
+            if (seriesRecentes.length < 350) seriesRecentes.push(item);
           } else {
             if (seriesNovas.length < 250) seriesNovas.push(item);
           }
@@ -758,7 +842,7 @@ export async function destaques(): Promise<FilaDestaque[]> {
     }
   }
 
-  // 2. Expande filmes e séries de 2026 direto do acervo completo (busca.txt + capas de generos)
+  // 2. Expande filmes e séries recentes (2026/2027) direto do acervo completo (busca.txt + capas de generos)
   if (textoBusca && mapaGeneros) {
     for (const linha of textoBusca.split('\n')) {
       const campos = linha.split('\t');
@@ -766,8 +850,8 @@ export async function destaques(): Promise<FilaDestaque[]> {
       const titulo = campos[0];
       const ehSerie = campos[1] === 's';
       const letra = campos[2];
-      const ano = (campos[3] ?? '').trim();
-      if (ano !== '2026' && !titulo.includes('(2026)')) continue;
+      const ano = anoDoTitulo(titulo, campos[3] ?? '');
+      if (!ehAnoRecente(ano, titulo)) continue;
 
       const tipoItem = ehSerie ? 's' : 'f';
       const chave = `${tipoItem}|${chaveDeDeduplicacao(titulo)}`;
@@ -781,18 +865,18 @@ export async function destaques(): Promise<FilaDestaque[]> {
         tipo: tipoItem,
         titulo,
         letra,
-        ano: ano || '2026',
+        ano: ano || anos[0],
         capa,
       };
       if (ehSerie) {
-        if (series2026.length < 350) series2026.push(item);
+        if (seriesRecentes.length < 350) seriesRecentes.push(item);
       } else {
-        if (filmes2026.length < 550) filmes2026.push(item);
+        if (filmesRecentes.length < 550) filmesRecentes.push(item);
       }
     }
   }
 
-  // 2b. Netflix 2026: o que a Netflix lançou em 2026 (TMDB) e existe no acervo, com a capa oficial.
+  // 2b. Netflix recente (2026/2027): o que a Netflix lançou nos anos recentes (TMDB) e existe no acervo.
   const netflixFilmes: ItemDestaque[] = [];
   const netflixSeries: ItemDestaque[] = [];
   if (textoBusca) {
@@ -805,7 +889,9 @@ export async function destaques(): Promise<FilaDestaque[]> {
       for (const linha of textoBusca.split('\n')) {
         const campos = linha.split('\t');
         if (campos.length < 3) continue;
-        const chaveAcervo = `${campos[1] === 's' ? 's' : 'f'}|${chaveDeDeduplicacao(campos[0])}`;
+        const chaveNome = chaveDeDeduplicacao(campos[0]);
+        if (chaveNome.length < 2) continue;
+        const chaveAcervo = `${campos[1] === 's' ? 's' : 'f'}|${chaveNome}`;
         const lista = acervo.get(chaveAcervo) ?? [];
         lista.push({ titulo: campos[0], letra: campos[2], ano: anoDoTitulo(campos[0], campos[3] ?? '') });
         acervo.set(chaveAcervo, lista);
@@ -814,9 +900,14 @@ export async function destaques(): Promise<FilaDestaque[]> {
       for (const n of doTmdb) {
         const candidatos = [n.titulo, n.original]
           .filter(Boolean)
-          .flatMap((t) => acervo.get(`${n.tipo}|${chaveDeDeduplicacao(t)}`) ?? []);
-        // Só vale a versão de 2026 (ou sem ano declarado): evita casar com refilmagens antigas.
-        const achado = candidatos.find((c) => c.ano === '2026') ?? candidatos.find((c) => !c.ano);
+          .flatMap((t) => {
+            const k = chaveDeDeduplicacao(t);
+            return k.length >= 2 ? (acervo.get(`${n.tipo}|${k}`) ?? []) : [];
+          });
+        // Só vale a versão do ano recente (ou sem ano declarado): evita casar com refilmagens antigas.
+        const achado = candidatos.find((c) => c.ano === n.ano)
+          ?? candidatos.find((c) => anos.includes(c.ano))
+          ?? candidatos.find((c) => !c.ano);
         if (!achado) continue;
         const chave = `${n.tipo}|${chaveDeDeduplicacao(achado.titulo)}`;
         if (jaNetflix.has(chave)) continue;
@@ -825,7 +916,7 @@ export async function destaques(): Promise<FilaDestaque[]> {
           tipo: n.tipo,
           titulo: achado.titulo,
           letra: achado.letra,
-          ano: '2026',
+          ano: achado.ano || n.ano,
           capa: n.capa,
         });
       }
@@ -835,21 +926,22 @@ export async function destaques(): Promise<FilaDestaque[]> {
     [...netflixFilmes, ...netflixSeries].map((i) => `${i.tipo}|${chaveDeDeduplicacao(i.titulo)}`),
   );
   const fora = (i: ItemDestaque) => !chavesNetflix.has(`${i.tipo}|${chaveDeDeduplicacao(i.titulo)}`);
-  const filmes2026Limpos = filmes2026.filter(fora);
-  const series2026Limpas = series2026.filter(fora);
+  const porAnoDesc = (a: ItemDestaque, b: ItemDestaque) => (Number(b.ano) || 0) - (Number(a.ano) || 0);
+  const filmesRecentesLimpos = filmesRecentes.filter(fora).sort(porAnoDesc);
+  const seriesRecentesLimpas = seriesRecentes.filter(fora).sort(porAnoDesc);
 
-  // 3. Netflix 2026 primeiro, depois os lançamentos de 2026 (sem repetir o que já está na Netflix)
+  // 3. Netflix recente primeiro, depois os lançamentos recentes (ordenados do ano mais novo para o anterior)
   if (netflixSeries.length >= 2) {
-    filas.push({ titulo: 'Netflix 2026: Séries 🔴', itens: netflixSeries });
+    filas.push({ titulo: `Netflix ${rotulo}: Séries 🔴`, itens: netflixSeries });
   }
   if (netflixFilmes.length >= 2) {
-    filas.push({ titulo: 'Netflix 2026: Filmes 🔴', itens: netflixFilmes });
+    filas.push({ titulo: `Netflix ${rotulo}: Filmes 🔴`, itens: netflixFilmes });
   }
-  if (filmes2026Limpos.length >= 4) {
-    filas.push({ titulo: 'Lançamentos de Cinema 2026 🚀', itens: filmes2026Limpos });
+  if (filmesRecentesLimpos.length >= 4) {
+    filas.push({ titulo: `Lançamentos de Cinema ${rotulo} 🚀`, itens: filmesRecentesLimpos });
   }
-  if (series2026Limpas.length >= 2) {
-    filas.push({ titulo: 'Novas Séries de 2026 🍿', itens: series2026Limpas });
+  if (seriesRecentesLimpas.length >= 2) {
+    filas.push({ titulo: `Novas Séries ${rotulo} 🍿`, itens: seriesRecentesLimpas });
   }
 
   // 4. Registrar filmes e séries da Netflix, Sagas e Séries Premiadas na desduplicação global
@@ -883,10 +975,10 @@ export async function destaques(): Promise<FilaDestaque[]> {
 
     const fechar = () => {
       if (titulo && itens.length) {
-        if (/2026/i.test(titulo)) {
+        if (anos.some((a) => titulo!.includes(a))) {
           for (const it of itens) {
-            if (it.tipo === 's') series2026.push(it);
-            else filmes2026.push(it);
+            if (it.tipo === 's') seriesRecentes.push(it);
+            else filmesRecentes.push(it);
           }
         } else if (itens.length >= 6) {
           filas.push({ titulo, itens });

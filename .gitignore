@@ -44,3 +44,4 @@ streams/
 .vercel
 .env*
 !.env.example
+.env*.local

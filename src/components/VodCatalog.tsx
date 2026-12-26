@@ -35,6 +35,8 @@ import {
   destaques,
   destaquesEmMemoria,
   chaveDeDeduplicacao,
+  ehAnoRecente,
+  rotuloAnosRecentes,
   episodios,
   generos as lerGeneros,
   temGenero,
@@ -539,7 +541,7 @@ export function VodCatalog({
     const ehSerie = secao === 'series';
     let listaBase = ehSerie ? todasSeries : todosFilmes;
     if (secao === '2026') {
-      listaBase = [...todosFilmes, ...todasSeries].filter((a) => a.ano === '2026' || a.titulo.includes('2026'));
+      listaBase = [...todosFilmes, ...todasSeries].filter((a) => ehAnoRecente(a.ano, a.titulo));
     } else if (secao === 'netflix') {
       listaBase = [...todasSeries, ...todosFilmes].filter((a) => {
         const tLow = a.titulo.toLowerCase();
@@ -665,7 +667,7 @@ export function VodCatalog({
     const prefixoTitulo = secao === 'netflix'
       ? 'Netflix: '
       : secao === '2026'
-      ? '2026: '
+      ? `${rotuloAnosRecentes()}: `
       : secao === null
       ? 'Filmes de '
       : (secao === 'series' ? 'Séries de ' : '');
@@ -1166,7 +1168,8 @@ export function VodCatalog({
     if (secao === '2026') {
       const todos = [...todosFilmes, ...todasSeries];
       return todos
-        .filter((a) => a.ano === '2026' || a.titulo.includes('2026'))
+        .filter((a) => ehAnoRecente(a.ano, a.titulo))
+        .sort((a, b) => (Number(b.ano) || 0) - (Number(a.ano) || 0))
         .map((a) => ({
           chave: `${a.serie ? 's' : 'f'}:${a.titulo}:${a.ano}`,
           titulo: a.titulo,
@@ -1305,7 +1308,7 @@ export function VodCatalog({
             onClick={() => { setSecao('2026'); setModo('fileiras'); }}
             style={{ color: secao === '2026' ? '#fff' : '#4fe3d0', fontWeight: 700 }}
           >
-            2026 🚀
+            {rotuloAnosRecentes()} 🚀
           </button>
           <button
             className={`vod-sub-pill${secao === 'filmes' ? ' ativa' : ''}`}
@@ -1516,7 +1519,7 @@ export function VodCatalog({
                 : secao === 'netflix'
                 ? fila.itens.filter((i) => fila.titulo.toLowerCase().includes('netflix') || i.titulo.toLowerCase().includes('netflix'))
                 : secao === '2026'
-                ? fila.itens.filter((i) => i.ano === '2026' || i.titulo.includes('2026') || fila.titulo.includes('2026'))
+                ? fila.itens.filter((i) => ehAnoRecente(i.ano, i.titulo) || ehAnoRecente('', fila.titulo))
                 : secao === 'animes'
                 ? fila.itens.filter((i) => i.tipo === 'a')
                 : fila.itens.filter((i) => i.tipo === 'd'))
