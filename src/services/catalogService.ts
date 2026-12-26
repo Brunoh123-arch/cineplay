@@ -276,15 +276,15 @@ function writeCache(cache: CachedCatalog): void {
 }
 
 async function baixar(url: string): Promise<string> {
-  const targetUrl = `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
+  // Nota: canais-saimo.pages.dev retorna 404 com query string (?t=...), então usamos URL limpa + cache: 'no-store'.
   try {
-    const response = await fetch(targetUrl, { cache: 'no-store' });
+    const response = await fetch(url, { cache: 'no-store' });
     if (response.ok) return await response.text();
   } catch {
     // Se falhar direto (bloqueio CORS, rede ou firewall), tenta via proxy do site
   }
   try {
-    const proxyUrl = `/api/proxy?url=${encodeURIComponent(targetUrl)}`;
+    const proxyUrl = `/api/proxy?url=${encodeURIComponent(url)}`;
     const proxied = await fetch(proxyUrl, { cache: 'no-store' });
     if (proxied.ok) return await proxied.text();
   } catch {

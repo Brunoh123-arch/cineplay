@@ -157,6 +157,24 @@ const ARQUIVOS_ATUALIZACAO_SEMANAL = new Set([
   'fichas.txt',
 ]);
 
+const CHAVE_SEMANA_CAT = 'cineplay-semana-catalogo';
+let recarregarSemanaCache: boolean | null = null;
+
+function deveRecarregarCatalogoSemana(): boolean {
+  if (recarregarSemanaCache !== null) return recarregarSemanaCache;
+  const atual = chaveSemanaAtual();
+  try {
+    const anterior = localStorage.getItem(CHAVE_SEMANA_CAT);
+    if (anterior !== atual) {
+      localStorage.setItem(CHAVE_SEMANA_CAT, atual);
+      recarregarSemanaCache = true;
+      return true;
+    }
+  } catch { /* sem localStorage */ }
+  recarregarSemanaCache = false;
+  return false;
+}
+
 function arquivo(nome: string): Promise<string | null> {
   // Sem endereço de filmes não se pede nada.
   const BASE = sincronizar();
@@ -164,11 +182,13 @@ function arquivo(nome: string): Promise<string | null> {
   const existente = arquivos.get(nome);
   if (existente) return existente;
 
-  const urlFinal = ARQUIVOS_ATUALIZACAO_SEMANAL.has(nome)
-    ? `${BASE}${nome}?w=${chaveSemanaAtual()}`
-    : `${BASE}${nome}`;
+  // Nota: filmes-saimo.pages.dev retorna 404 se a URL tiver query string (?w=...).
+  // Por isso renovamos o cache semanal via RequestCache ('reload'/'no-cache') mantendo a URL limpa.
+  const opcoes: RequestInit | undefined = ARQUIVOS_ATUALIZACAO_SEMANAL.has(nome)
+    ? { cache: deveRecarregarCatalogoSemana() ? 'reload' : 'no-cache' }
+    : undefined;
 
-  const promessa = fetch(urlFinal)
+  const promessa = fetch(BASE + nome, opcoes)
     .then((r) => (r.ok ? r.text() : null))
     .catch(() => null)
     .then((texto) => {
@@ -452,7 +472,7 @@ export async function colecao(tipo: ColecaoVod): Promise<SerieColecao[]> {
   // cache agressivo e chegava a mostrar por horas a classificação anterior
   // (anime dentro de Doramas) mesmo depois do arquivo já ter sido corrigido.
   const promessa = fetch(
-    `${BASE}redeflix/links-${tipo}.txt?v=${Math.floor(Date.now() / 60_000)}`,
+    `${BASE}redeflix/links-${tipo}.txt`,
     { cache: 'no-store' },
   )
     .then((r) => {
